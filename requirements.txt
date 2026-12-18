@@ -1,5 +1,5 @@
 ansi2html
-ansible
+ansible-core>=2.21.0,<2.22.0
 ansible-compat
 ansible-core
 ansible-lint

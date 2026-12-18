@@ -50,21 +50,33 @@ repos:
         language: system
         pass_filenames: false
         stages: [pre-commit]
-
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
-    hooks:
       - id: shellcheck
         name: Check Shell Scripts (shellcheck)
-        args: [-x]
-#        files: ^(files|tests)/
-#        files: ^files/scripts/(ansible|python)/
+        entry: shellcheck -x --severity=warning
+        language: system
         files: ^files/scripts/
         types: [shell]
-#        exclude: "**/archive/"
         exclude: |
           (?x)(
             (.*/)?archive/|
             ^files/private/|
             ^files/scripts/apache-utils/docker/
           )
+
+#  - repo: https://github.com/shellcheck-py/shellcheck-py
+#    rev: v0.11.0.1
+#    hooks:
+#      - id: shellcheck
+#        name: Check Shell Scripts (shellcheck)
+#        args: [-x]
+##        files: ^(files|tests)/
+##        files: ^files/scripts/(ansible|python)/
+#        files: ^files/scripts/
+#        types: [shell]
+##        exclude: "**/archive/"
+#        exclude: |
+#          (?x)(
+#            (.*/)?archive/|
+#            ^files/private/|
+#            ^files/scripts/apache-utils/docker/
+#          )

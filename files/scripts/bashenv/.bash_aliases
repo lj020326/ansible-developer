@@ -283,7 +283,7 @@ alias cagetaccountpwd="ca_get_account_pwd"
 
 ## ref: https://askubuntu.com/questions/20865/is-it-possible-to-remove-a-particular-host-key-from-sshs-known-hosts-file
 alias sshclearhostkey='ssh-keygen -R'
-alias sshresetkeys="ssh_reset_key"
+alias sshresetkeys="ssh_reset_keys"
 
 alias create-crypt-passwd="openssl passwd -1 "
 alias verifyhtpasswd="verify_htpasswd.py"

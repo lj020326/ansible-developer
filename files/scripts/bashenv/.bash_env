@@ -5,13 +5,7 @@ echo "${log_prefix_bashenv} setting environment vars"
 export SHELL_SESSION_FILE=0
 export SHELL_SESSION_HISTORY=0
 
-#export ADD_GNUTOOLS_BASH_PATH=0
-
 export NETWORK_INTERNAL_DOMAIN="johnson.int"
-
-## ref: https://github.com/ansible/ansible/issues/33831
-#export ANSIBLE_VAULT_PASSWORD_FILE=~/.vault_pass
-
 export ANSIBLE_DEVELOPER_REPO="${HOME}/repos/ansible/ansible-developer"
 export ANSIBLE_DATACENTER_REPO="${HOME}/repos/ansible/ansible-datacenter"
 export ANSIBLE_INVENTORY_DIR="${ANSIBLE_DATACENTER_REPO}/inventory/PROD"
@@ -20,43 +14,25 @@ export ANSIBLE_INVENTORY_DIR="${ANSIBLE_DATACENTER_REPO}/inventory/PROD"
 #export DEVENV_INSTALL_REMOTE_SCRIPT="https://raw.githubusercontent.com/lj020326/ansible-developer/main/install.sh"
 ## if using internal repo
 export DEVENV_INSTALL_REMOTE_SCRIPT="https://raw.githubusercontent.com/lj020326/ansible-developer/main/install-ansibledev-pvt.sh"
-
 export CYBERARK_ACCOUNT_USERNAME="e-lee"
-
 export LANG='en_US.utf-8'
 
 export PYTHON2_HOME=/usr/bin
 export PYTHON2_BIN_DIR=$PYTHON2_HOME
-
 export PYTHON3_HOME=/usr/bin
 export PYTHON3_BIN_DIR=$PYTHON3_HOME
 
 ## go
 export GOPROXY=https://proxy.golang.org,direct
-
-## ref: https://www.jeffgeerling.com/blog/running-ansible-within-windows
-#ANSIBLE=/opt/ansible
-#export PATH=$PATH:$ANSIBLE/bin
-#export PYTHONPATH=$ANSIBLE/lib
-#export ANSIBLE_LIBRARY=$ANSIBLE/library
-
 export DOCKER_REGISTRY_INTERNAL="media.${NETWORK_INTERNAL_DOMAIN}:5000"
-
-#export MOLECULE_IMAGE_NAMESPACE="media.${NETWORK_INTERNAL_DOMAIN}:5000"
 export MOLECULE_IMAGE_REGISTRY="media.${NETWORK_INTERNAL_DOMAIN}:5000"
 export EDITOR=emacs
-
 export PYTHON_VERSION="3"
 export TEST_PYTHON_VERSION="3.10"
-
 SSH_KEY_GITHUB=~/.ssh/id_rsa
-
-## ref: https://pythonspeed.com/articles/docker-buildkit/
-#export DOCKER_BUILDKIT=1
 export DOCKER_BUILDKIT=0
 
 PLATFORM_OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-
 case "${PLATFORM_OS}" in
 linux*) PLATFORM=LINUX ;;
 darwin*) PLATFORM=DARWIN ;;
@@ -71,127 +47,45 @@ echo "${log_prefix_bashenv} PLATFORM=[${PLATFORM}]"
 
 if [[ "${PLATFORM}" =~ ^(MSYS|MINGW64|MINGW32)$ ]]; then
     echo "${log_prefix_bashenv} setting environment for MSYS/MINGW platform"
-
     export GIT_SSH=/usr/bin/ssh
-
-    #    export CMAKE_C_COMPILER=/c/apps/msys64/mingw64/bin/gcc
-    #    export CMAKE_CXX_COMPILER=/c/apps/msys64/mingw64/bin/g++
-    #    export CC=/c/apps/msys64/mingw64/bin/gcc
-    #    export CXX=/c/apps/msys64/mingw64/bin/g++
     export CMAKE_C_COMPILER=/usr/bin/gcc
     export CMAKE_CXX_COMPILER=/usr/bin/g++
-
-    ## always use /usr/bin unless explicitly overridden in shell
-    #	if [[ "${PLATFORM}" =~ ^(MINGW64)$ ]]; then
-    #		export CMAKE_C_COMPILER=/mingw64/bin/gcc
-    #		export CMAKE_CXX_COMPILER=/mingw64/bin/g++
-    #	fi
     export CC=${CMAKE_C_COMPILER}
     export CXX=${CMAKE_CXX_COMPILER}
-
-    #export VSCOMMONTOOLS="/c/Program Files (x86)/Microsoft Visual C++ Build Tools"
-    #export VSCOMMONTOOLS=`echo "/$VSCOMMONTOOLS" | sed -e 's/\\/\//g' -e 's/://'`
     export VSCOMMONTOOLS_MSYS=$(echo "/$VSCOMMONTOOLS" | sed -e 's/\\/\//g' -e 's/://')
-
     export WINDOWS_APPS_BINDIR=${HOME}/AppData/Local/Microsoft/WindowsApps
-
-    export PYTHON2_HOME=/usr/bin
-    export PYTHON2_BIN_DIR=$PYTHON2_HOME
-
-    export PYTHON3_HOME=/usr/bin
-    export PYTHON3_BIN_DIR=$PYTHON3_HOME
-
     export PYTHON2_HOME_WIN=/c/apps/winpython2.07
     export PYTHON2_BIN_DIR_WIN=${PYTHON2_HOME_WIN}/python-2.7.13.amd64
     export PYTHON2_SCRIPTDIR_WIN=${PYTHON2_HOME_WIN}/Scripts
     export PYTHON2_USER_SCRIPTDIR_WIN=${HOME}/AppData/Roaming/Python/Python27/Scripts
-
-    export PYTHON3_HOME=/usr/bin
-    export PYTHON3_BIN_DIR=$PYTHON3_HOME
-
     export PYTHON3_HOME_WIN=/c/apps/winpython3.10.2
     export PYTHON3_BIN_DIR_WIN=${PYTHON3_HOME_WIN}/python-3.10.2.amd64
     export PYTHON3_SCRIPTDIR_WIN=${PYTHON3_HOME_WIN}/Scripts
     export PYTHON3_USER_SCRIPTDIR_WIN=${HOME}/AppData/Roaming/Python/Python310/Scripts
-
-    #export MSYS_HOME=/c/apps/msys64
     export MINGW_HOME=/mingw64
-
-    ## install golang
-    ## ref: https://stackoverflow.com/questions/37198369/use-go-lang-with-msys2
     export GOROOT=/mingw64/lib/go
     export GOPATH=/mingw64
-
-    #    #export JAVA_HOME=/c/apps/java/jre8
-    ##    [[ -z $JAVA_HOME ]] && export JAVA_HOME=/c/apps/Java/jdk1.8.0_231
-    ##    export JAVA_HOME=/c/apps/Java/jdk1.8.0_231
-    ##    export JAVA_HOME=/c/apps/Java/jre1.6
-    #    export JAVA_HOME=/c/apps/Java/jre1.8.0_231
-    #    export M2_HOME=/c/apps/apache-maven-3.5.2
     export M2_HOME=/c/apps/apache-maven-3.6.3
-
     export JYTHON_HOME=/c/apps/jython/jython2.7.0
     export MONGODB=/c/apps/mongodb3.3.8
-
     export CHOCOLATEYINSTALL=/c/ProgramData/Chocolatey
     export SCOOP_HOME=${HOME}/scoop
-
     export VSCODE_BINDIR="${HOME}/AppData/Local/Programs/Microsoft VS Code/bin"
 
-    #    export EDITOR=/c/apps/notepad++/notepad++.exe
-
-    echo "${log_prefix_bashenv} setting PATH for MSYS/MINGW platform"
-    ## set user path
-    #    export PATH=/usr/bin:/usr/local/bin
     export PATH=/usr/local/bin:/usr/bin
     if [[ "${PLATFORM}" =~ ^(MINGW64)$ ]]; then
         export PATH=/usr/local/bin:/mingw64/bin:/usr/bin
     fi
-
     export PATH+=:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl
-    export PATH+=:/c/Windows/system32
-    export PATH+=:$WINDOWS_APPS_BINDIR
-
-    export PATH+=:/c/apps/bin
-    # export PATH+=:"/c/apps/7-Zip"
-    export PATH+=:"$VSCOMMONTOOLS_MSYS"
-    #export PATH+=:/c/apps/nvm
-    export PATH+=:"$DOCKER_HOME"
-    export PATH+=:"$DOCKER_HOME/bin"
-
-    ## java env
-    export PATH+=:$JAVA_HOME/bin
-    ## maven
-    export PATH+=:$M2_HOME/bin
-
-    #    export PATH+=:$MONGODB/bin
-    #    export PATH+=:$JYTHON_HOME/bin
-
-    ## Chocolatey
-    export PATH+=:$CHOCOLATEYINSTALL/bin
-
-    ## SCOOP
-    ## ref: https://github.com/lukesampson/scoop/wiki
-    export PATH+=:${SCOOP_HOME}/shims
-
-    export PATH+=:$VAGRANT_HOME/bin
-    export PATH+=:$GOLANG_HOME/bin
-    export PATH+=:$GOLANG_LOCAL_HOME/bin
-
-    export PATH+=:$POSH_HOME
-    export PATH+=:$DIG_HOME/bin
-
-    #export PATH+=:~/.minishift/cache/oc/v1.4.1
-    #    export PATH+=:$MINGW_HOME/bin
+    export PATH+=:/c/Windows/system32:$WINDOWS_APPS_BINDIR:/c/apps/bin
+    export PATH+=:"$VSCOMMONTOOLS_MSYS":"$DOCKER_HOME":"$DOCKER_HOME/bin"
+    export PATH+=:$JAVA_HOME/bin:$M2_HOME/bin:$CHOCOLATEYINSTALL/bin:${SCOOP_HOME}/shims
+    export PATH+=:$VAGRANT_HOME/bin:$GOLANG_HOME/bin:$GOLANG_LOCAL_HOME/bin:$POSH_HOME:$DIG_HOME/bin
     export PATH+=":${VSCODE_BINDIR}"
-
-    ## MINIKUBE
-#    export PATH+=:/c/apps/Kubernetes/Minikube
 
 elif [[ "${PLATFORM}" == *"DARWIN"* ]]; then
     echo "${log_prefix_bashenv} setting environment for DARWIN platform"
 
-    # macOS Terminal.app session directory fallback fix
     export SHELL_SESSION_DIR="${SHELL_SESSION_DIR:-$HOME/.bash_sessions}"
 
     # Prevent relative "0" path assignment from creating ./0 files
@@ -201,119 +95,83 @@ elif [[ "${PLATFORM}" == *"DARWIN"* ]]; then
     fi
 
     export OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES
-    #    export MallocStackLogging=0
-    #    export MallocStackLoggingNoCompact=1
-
-    ## ref: https://stackoverflow.com/questions/11936685/how-to-obtain-the-location-of-cacerts-of-the-default-java-installation
-    ## ref: https://dev.to/rithvik78/change-the-default-java-version-on-macos-3jee
-    #    export JAVA_HOME=$(/usr/libexec/java_home)
-    JAVA_VERSION_DEFAULT="1.8"
-    #    export JAVA_HOME=$(/usr/libexec/java_home -v${JAVA_VERSION_DEFAULT})
     # shellcheck disable=SC2155
-    export JAVA_HOME=$(/usr/libexec/java_home)
-
-    ## this is required for jvm clients that required using system cert chain
-    ## ref: https://stackoverflow.com/a/41371938/2791368
-    #    export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStoreType=KeychainStore -Djavax.net.ssl.trustStore=/Library/Keychains/System.keychain"
-
-    ## ref: https://apple.stackexchange.com/questions/371997/suppressing-the-default-interactive-shell-is-now-zsh-message-in-macos-catalina
+    export JAVA_HOME=$(/usr/libexec/java_home 2>/dev/null || true)
     export BASH_SILENCE_DEPRECATION_WARNING=1
-    export VSCODE_SETTINGS_DIR="${HOME}/Library/Application\ Support/Code/User"
+    export VSCODE_SETTINGS_DIR="${HOME}/Library/Application Support/Code/User"
 
-    ## set user path
-    # 	export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-    export PATH=/usr/local/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    # Resolve Homebrew prefix for Apple Silicon first, then Intel
+    BREW_BIN=""
+    if [ -x "/opt/homebrew/bin/brew" ]; then
+        BREW_BIN="/opt/homebrew/bin/brew"
+        export HOMEBREW_PREFIX="/opt/homebrew"
+    elif [ -x "/usr/local/bin/brew" ]; then
+        BREW_BIN="/usr/local/bin/brew"
+        export HOMEBREW_PREFIX="/usr/local"
+    else
+        export HOMEBREW_PREFIX="/opt/homebrew"
+    fi
 
-    ## ref: https://code.visualstudio.com/docs/setup/mac#_alternative-manual-instructions
+    export PATH="${HOMEBREW_PREFIX}/bin:${HOMEBREW_PREFIX}/sbin:/usr/local/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    if [ -n "${BREW_BIN}" ]; then
+        eval "$("${BREW_BIN}" shellenv)"
+    fi
+
     export PATH+=":/Applications/Visual Studio Code.app/Contents/Resources/app/bin"
-
-    ## Add Homebrew
-    export HOMEBREW_PREFIX="/usr/local"
-
-    ## ref: https://www.topbug.net/blog/2013/04/14/install-and-use-gnu-command-line-tools-in-mac-os-x/
-    ## ref: https://apple.stackexchange.com/questions/69223/how-to-replace-mac-os-x-utilities-with-gnu-core-utilities#69332
-    ## ref: https://formulae.brew.sh/formula/findutils
-    #    export PATH="$(brew --prefix coreutils)/libexec/gnubin:${PATH}"
-    #    export PATH="${HOMEBREW_PREFIX}/opt/coreutils/libexec/gnubin:${PATH}"
-    #    export PATH="${HOMEBREW_PREFIX}/opt/findutils/libexec/gnubin:${PATH}"
-    #    export PATH="${HOMEBREW_PREFIX}/opt/grep/libexec/gnubin:${PATH}"
 
     if [ -d "${HOMEBREW_PREFIX}/opt/coreutils/libexec/gnubin" ]; then
         export PATH="${HOMEBREW_PREFIX}/opt/coreutils/libexec/gnubin:${PATH}"
-        export MANPATH+=":${HOMEBREW_PREFIX}/opt/coreutils/libexec/gnuman"
+        export MANPATH="${HOMEBREW_PREFIX}/opt/coreutils/libexec/gnuman:${MANPATH:-}"
     fi
 
-    ## ref: https://apple.stackexchange.com/questions/69223/how-to-replace-mac-os-x-utilities-with-gnu-core-utilities#69332
-    # Reset/Empty the .bash_path file that holds GNU paths
-    [[ -f "${HOME}/.bash_path" ]] && mv "${HOME}/.bash_path" "${HOME}/.bash_path.orig"
-
-    # Build PATH variable script in "${HOME}/.bash_path"
-    #    for i in "${HOMEBREW_PREFIX}"/Cellar/*/*/bin; do
-    #      echo 'export PATH="'$i':$PATH"' >> "${HOME}/.bash_path"
-    #    done
-    for i in "${HOMEBREW_PREFIX}"/Cellar/*/*/libexec/gnubin; do
-        echo 'export PATH="'$i':$PATH"' >>"${HOME}/.bash_path"
-    done
-    for i in "${HOMEBREW_PREFIX}"/Cellar/*/*/share/man; do
-        echo 'export MANPATH="'$i':$MANPATH"' >>"${HOME}/.bash_path"
-    done
-    for i in "${HOMEBREW_PREFIX}"/Cellar/*/*/libexec/gnuman; do
-        echo 'export MANPATH="'$i':$MANPATH"' >>"${HOME}/.bash_path"
-    done
-
-    if [[ "${ADD_GNUTOOLS_BASH_PATH-1}" -eq 1 && -f "${HOME}/.bash_path" ]]; then
+    # Rebuild ~/.bash_path atomically using the active Homebrew prefix
+    if [[ "${ADD_GNUTOOLS_BASH_PATH-1}" -eq 1 ]]; then
+        local_bash_path_tmp="${HOME}/.bash_path.tmp.$$"
+        : >"${local_bash_path_tmp}"
+        for i in "${HOMEBREW_PREFIX}"/Cellar/*/*/libexec/gnubin; do
+            [ -d "$i" ] && printf 'export PATH="%s:${PATH}"\n' "$i" >>"${local_bash_path_tmp}"
+        done
+        for i in "${HOMEBREW_PREFIX}"/Cellar/*/*/share/man "${HOMEBREW_PREFIX}"/Cellar/*/*/libexec/gnuman; do
+            [ -d "$i" ] && printf 'export MANPATH="%s:${MANPATH:-}"\n' "$i" >>"${local_bash_path_tmp}"
+        done
+        mv "${local_bash_path_tmp}" "${HOME}/.bash_path"
         echo "${log_prefix_bashenv} sourcing .bash_path"
+        # shellcheck source=/dev/null
         source "${HOME}/.bash_path"
     fi
 
-    ## ref: https://stackoverflow.com/questions/52509602/cant-compile-c-program-on-a-mac-after-upgrade-to-mojave
-    #    export CPATH=/Library/Developer/CommandLineTools/usr/include/c++/v1
+    export PYTHON3_HOME="${HOMEBREW_PREFIX}/bin"
 
-    ## ref: https://emacsformacosx.com/tips
-    ## ref: https://stackoverflow.com/questions/23148787/why-emacsclient-cant-find-socket-after-executing-emacs-daemon/26471957
-    #     export EMACS_SERVER_FILE="~/.emacs.d/server"
-    #    export EMACS_SERVER_FILE="/tmp/emacs1000"
-
-    export PYTHON3_HOME=/usr/local/bin
-
-    # enable programmable completion features (you don't need to enable
-    # this, if it's already enabled in /etc/bash.bashrc and /etc/profile
-    # sources /etc/bash.bashrc).
-    ## ref: https://www.buildahomelab.com/2022/04/26/how-to-install-ansible-with-pipenv-pyenv/
-    if [ -z "$BASH_COMPLETION_LOADED" ]; then
+    if [ -z "${BASH_COMPLETION_LOADED:-}" ]; then
         export BASH_COMPLETION_LOADED=1
         if ! shopt -oq posix; then
-            if [ -f /usr/share/bash-completion/bash_completion ]; then
-                . /usr/share/bash-completion/bash_completion
-            elif [ -f /etc/bash_completion ]; then
-                . /etc/bash_completion
-            elif [ -f /usr/local/etc/profile.d/bash_completion.sh ]; then
-                . /usr/local/etc/profile.d/bash_completion.sh
-            fi
+            for bc in \
+                "${HOMEBREW_PREFIX}/etc/profile.d/bash_completion.sh" \
+                /usr/local/etc/profile.d/bash_completion.sh \
+                /etc/bash_completion \
+                /usr/share/bash-completion/bash_completion; do
+                if [ -f "$bc" ]; then
+                    # shellcheck source=/dev/null
+                    . "$bc"
+                    break
+                fi
+            done
         fi
     fi
-    #    if ! shopt -oq posix; then
-    #      if [ -f /usr/share/bash-completion/bash_completion ]; then
-    #        . /usr/share/bash-completion/bash_completion
-    #      elif [ -f /etc/bash_completion ]; then
-    #        . /etc/bash_completion
-    #      fi
-    #    fi
 
     ## ref: https://devqa.io/brew-install-java/
-    export JAVA_8_HOME=$(/usr/libexec/java_home -v1.8)
-    export JAVA_11_HOME=$(/usr/libexec/java_home -v11)
-    export JAVA_17_HOME=$(/usr/libexec/java_home -v17)
-    export JAVA_24_HOME=$(/usr/libexec/java_home -v24)
+    export JAVA_8_HOME=$(/usr/libexec/java_home -v1.8 2>/dev/null || true)
+    export JAVA_11_HOME=$(/usr/libexec/java_home -v11 2>/dev/null || true)
+    export JAVA_17_HOME=$(/usr/libexec/java_home -v17 2>/dev/null || true)
+    export JAVA_24_HOME=$(/usr/libexec/java_home -v24 2>/dev/null || true)
 
     ## ref: https://podman.io/docs/installation
     export PODMAN_HOME=/opt/podman
     export PODMAN_BINDIR="${PODMAN_HOME}/bin"
-
     export PATH+=":${PODMAN_BINDIR}"
 
     ## ref: https://docs.kics.io/latest/documentation/
-    export KICS_QUERIES_PATH=/usr/local/opt/kics/share/kics/assets/queries
+    export KICS_QUERIES_PATH="${HOMEBREW_PREFIX}/opt/kics/share/kics/assets/queries"
 
     # Flyline - enhanced Bash experience
     # Force Flyline out of debug/simulation fallback
@@ -324,14 +182,7 @@ elif [[ "${PLATFORM}" == *"DARWIN"* ]]; then
     # Flyline - enhanced Bash experience
     # Only load Flyline native extensions if attached to a terminal AND not disabled
     if [ -t 1 ] && [ "${FLYLINE_DISABLED}" != "1" ]; then
-        ## Locate and source Flyline
-        #if [ -f "/usr/local/share/flyline/flyline.bash" ]; then
-        #    source /usr/local/share/flyline/flyline.bash
-        #elif [ -f "$(brew --prefix)/opt/flyline/share/flyline/flyline.bash" ]; then
-        #    source "$(brew --prefix)/opt/flyline/share/flyline/flyline.bash"
-        #fi
         if ! enable -p | grep -q ' flyline$'; then
-            #            enable -f ${HOME}/.local/lib/libflyline.dylib flyline
             enable -f "${HOME}/.local/lib/libflyline.dylib" flyline 2>/dev/null || true
         fi
         if [ -f "$HOME/.local/bin/flyline-ollama" ] && type flyline &>/dev/null; then
@@ -344,84 +195,38 @@ elif [[ "${PLATFORM}" == *"DARWIN"* ]]; then
 
 else
     echo "${log_prefix_bashenv} setting environment for LINUX platform"
-
-    ## ref: https://stackoverflow.com/questions/11936685/how-to-obtain-the-location-of-cacerts-of-the-default-java-installation
-    export JAVA_HOME=$(readlink -f /usr/bin/java | sed "s:bin/java::")
-
+    export JAVA_HOME=$(readlink -f /usr/bin/java 2>/dev/null | sed "s:bin/java::")
     if [[ $EUID -eq 0 ]]; then
-        #export KUBECONFIG=/opt/openshift/openshift.int.config/master/admin.kubeconfig
-        # sudo -H cp /etc/kubernetes/admin.conf $HOME/.kube/config
-        # sudo -H cp ~/repos/pyutils/k8s/conf/admin.conf $HOME/.kube/config
         export KUBECONFIG=$HOME/.kube/config
     fi
-
     export ANSIBLE_ROLES_PATH=/etc/ansible/roles:~/.ansible/roles
-
     export KOLLA_HOME=/data/Iaas/OpenStack
-
     export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-
     if [ -d "/snap/bin" ]; then
-        echo "snap is enabled (see defaults in ansible role bootstrap_linux_package)"
         export PATH+=:/snap/bin
     fi
-
-
-    ## ref: https://dw.exitstatus0.com/doku.php?id=wiki:systemd_user_service#troubleshooting
-    ## ref: https://askubuntu.com/questions/1458082/how-to-debug-failed-to-connect-to-bus-no-such-file-or-directory-systemctl-u
     export XDG_RUNTIME_DIR=/run/user/$(id -u)
     export DBUS_SESSION_BUS_ADDRESS="unix:path=${XDG_RUNTIME_DIR}/bus"
-
-    #if [ "${HOSTNAME}" == "openshift.${NETWORK_INTERNAL_DOMAIN}" ]; then
-    #    export OPENSHIFT_INSTALL=/opt/openshift
-    #    export CURL_CA_BUNDLE=/opt/openshift/openshift.int.config/controller/ca.crt
-    #    export PATH+=:$OPENSHIFT_INSTALL
-    #fi
-
-    # setenv_python 3
 fi
 
-## using rvm
-## ref: https://nrogap.medium.com/install-rvm-in-macos-step-by-step-d3b3c236953b
-#if [ -d "${HOME}/.rvm/scripts/rvm" ]; then
-#    export RVM_SCRIPTS_DIR="${HOME}/.rvm/scripts"
-#    echo "${log_prefix_bashenv} adding ${RVM_SCRIPTS_DIR} into PATH"
-#    export PATH="${RVM_SCRIPTS_DIR}:$PATH"
-#    source "${RVM_SCRIPTS_DIR}/rvm"
-#fi
-# Load RVM into a shell session *as a function*
 [[ -s "$HOME/.rvm/scripts/rvm" ]] && source "$HOME/.rvm/scripts/rvm"
 
 unset PYENV_BIN_DIR
 if [ -d "${HOME}/.pyenv/bin" ]; then
     export PYENV_ROOT="${HOME}/.pyenv"
     export PYENV_BIN_DIR="${PYENV_ROOT}/bin"
-    echo "${log_prefix_bashenv} set PYENV_BIN_DIR to ${PYENV_BIN_DIR}"
-elif [ -d "${HOME}/.pyenv/pyenv-win/bin" ]; then
+elif [ -d "${HOME}/.pyenv/shims" ]; then
     export PYENV_ROOT="${HOME}/.pyenv"
-    export PYENV_BIN_DIR="${PYENV_ROOT}/bin"
-    echo "${log_prefix_bashenv} set PYENV_BIN_DIR to ${PYENV_BIN_DIR}"
-elif [ -f "${HOME}/.pyenv/shims/python3" ]; then
-    export PYENV_BIN_DIR="${HOME}/.pyenv/shims"
-    echo "${log_prefix_bashenv} set PYENV_BIN_DIR to ${PYENV_BIN_DIR}"
+    export PYENV_BIN_DIR="${PYENV_ROOT}/shims"
 fi
 
-if [ -n "${PYENV_BIN_DIR}" ]; then
-    echo "${log_prefix_bashenv} adding ${PYENV_BIN_DIR} into PATH"
-    export PATH="${PYENV_BIN_DIR}:$PATH"
+if [ -n "${PYENV_BIN_DIR:-}" ]; then
+    export PATH="${PYENV_BIN_DIR}:${PATH}"
 fi
 
-## using pyenv
-## ref: https://opensource.com/article/19/5/python-3-default-mac
-## https://realpython.com/intro-to-pyenv/
 if command -v pyenv 1>/dev/null 2>&1; then
     export PYENV_ROOT="$HOME/.pyenv"
-    # ref: https://stackoverflow.com/questions/58679742/set-default-python-with-pyenv
-    # Never block shell startup on synchronous rehash
-    # Use --no-rehash for background subshells to speed up execution
     eval "$(pyenv init - --no-rehash)"
-
-    # Optional: non-blocking background rehash for interactive shells with stale-lock cleanup
     if [ -t 1 ]; then
         (
             SHIM_LOCK="${PYENV_ROOT}/shims/.pyenv-shim"
@@ -433,106 +238,76 @@ if command -v pyenv 1>/dev/null 2>&1; then
         ) &
         disown 2>/dev/null || true
     fi
-
     echo "${log_prefix_bashenv} pyenv initialized successfully."
 fi
 
-if [ -z "${SSL_CERT_FILE}" ]; then
+if [ -z "${SSL_CERT_FILE:-}" ]; then
     ## ref: https://stackoverflow.com/questions/40684543/how-to-make-python-use-ca-certificates-from-mac-os-truststore
     if command -v python3 &>/dev/null; then
-        CERT_PATH=$(python3 -m certifi 2>/dev/null)
-        export SSL_CERT_FILE="${CERT_PATH}"
-        export REQUESTS_CA_BUNDLE="${CERT_PATH}"
+        CERT_PATH=$(python3 -m certifi 2>/dev/null || true)
+        if [ -n "${CERT_PATH}" ]; then
+            export SSL_CERT_FILE="${CERT_PATH}"
+            export REQUESTS_CA_BUNDLE="${CERT_PATH}"
+        fi
     fi
 fi
 
-if [ -d "${HOME}/bin" ]; then
-    echo "${log_prefix_bashenv} adding ${HOME}/bin to PATH"
-    export PATH="${HOME}/bin:${PATH}"
-fi
-## Rust / Cargo environment
+[ -d "${HOME}/bin" ] && export PATH="${HOME}/bin:${PATH}"
 if [ -d "${HOME}/.cargo/bin" ]; then
-    echo "${log_prefix_bashenv} adding ${HOME}/.cargo/bin to PATH"
     export CARGO_HOME="${HOME}/.cargo"
     export PATH="${HOME}/.cargo/bin:${PATH}"
 fi
-if [ -d "${HOME}/.local/bin" ]; then
-    echo "${log_prefix_bashenv} adding ${HOME}/.local/bin to PATH"
-    export PATH="${HOME}/.local/bin:${PATH}"
-fi
+[ -d "${HOME}/.local/bin" ] && export PATH="${HOME}/.local/bin:${PATH}"
 
-if [[ $IS_TTY -eq 1 ]]; then
+if [[ ${IS_TTY:-0} -eq 1 ]]; then
     echo "${log_prefix_bashenv} loading TTY environment"
 
     ## ref: https://www.jenv.be/
     ## Check and initialize jenv if installed
     if command -v jenv 1>/dev/null 2>&1; then
-        echo "${log_prefix_bashenv} init jenv"
-    #    eval "$(jenv init -)"
         eval "$(jenv init - --no-rehash)"
-    else
-        # If jenv isn't in PATH yet, check standard local directories
-        if [ -d "${HOME}/.jenv/bin" ]; then
-            echo "${log_prefix_bashenv} adding jenv to PATH"
-            export PATH="$HOME/.jenv/bin:$PATH"
-            eval "$(jenv init -)"
-            jenv enable-plugin export
-        elif [ -d "${HOME}/.jenv/shims" ]; then
-            echo "${log_prefix_bashenv} adding jenv shims to PATH"
-            export PATH="$HOME/.jenv/shims:$PATH"
-            eval "$(jenv init -)"
-            jenv enable-plugin export
+    elif [ -d "${HOME}/.jenv/bin" ]; then
+        export PATH="$HOME/.jenv/bin:$PATH"
+        eval "$(jenv init - --no-rehash)"
+        jenv enable-plugin export
+    elif [ -d "${HOME}/.jenv/shims" ]; then
+        export PATH="$HOME/.jenv/shims:$PATH"
+        eval "$(jenv init - --no-rehash)"
+        jenv enable-plugin export
+    fi
+
+    if [ -z "${JAVA_HOME:-}" ] || [ ! -d "${JAVA_HOME}" ]; then
+        if command -v java >/dev/null 2>&1; then
+            JAVA_BIN=$(command -v java)
+            JAVA_HOME=$(dirname "$(dirname "${JAVA_BIN}")")
+            export JAVA_HOME
         fi
     fi
 
-    if [ -z "${JAVA_HOME}" ] || [ ! -d "${JAVA_HOME}" ]; then
-        ## ref: https://stackoverflow.com/questions/1117398/java-home-directory-in-linux
-        export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
-    fi
-
-    if [ -f "/usr/local/opt/nvm/nvm.sh" ]; then
-        echo "${log_prefix_bashenv} init nvm"
+    NVM_SH=""
+    for candidate in \
+        "${HOMEBREW_PREFIX:-/opt/homebrew}/opt/nvm/nvm.sh" \
+        "/usr/local/opt/nvm/nvm.sh"; do
+        if [ -f "$candidate" ]; then
+            NVM_SH="$candidate"
+            break
+        fi
+    done
+    if [ -n "${NVM_SH}" ]; then
         export NVM_DIR="$HOME/.nvm"
         mkdir -p "$NVM_DIR"
-        # This loads nvm
-        [ -s "/usr/local/opt/nvm/nvm.sh" ] && \. "/usr/local/opt/nvm/nvm.sh"
-        # This loads nvm bash_completion
-        [ -s "/usr/local/opt/nvm/etc/bash_completion.d/nvm" ] && \. "/usr/local/opt/nvm/etc/bash_completion.d/nvm"
+        for nvm_link in nvm.sh nvm-exec; do
+            if [ -L "${NVM_DIR}/${nvm_link}" ] || [ -f "${NVM_DIR}/${nvm_link}" ]; then
+                rm -f "${NVM_DIR}/${nvm_link}"
+            fi
+        done
+        # shellcheck source=/dev/null
+        \. "${NVM_SH}"
+        NVM_COMP="$(dirname "${NVM_SH}")/etc/bash_completion.d/nvm"
+        [ -s "${NVM_COMP}" ] && \. "${NVM_COMP}"
     fi
 
     if [ "$EUID" -ne 0 ]; then
         export PATH=".:${PATH}"
     fi
-
-    #echo "${log_prefix_bashenv} PATH=${PATH}"
-
-    ##############
-    ### Ansible Galaxy env vars
-    ###
-    ###   'ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN' set from ~/.bash_secrets
-    ###
-    ### ref: https://docs.ansible.com/ansible/latest/collections_guide/collections_installing.html#configuring-the-ansible-galaxy-client
-    #export ANSIBLE_GALAXY_SERVER_LIST="staging_repo,published_repo,rh_certified,community_repo"
-    ##export ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN="c2bcc7e30d4fcc1a1b18a3ae8b1744909d9a88ec"
-    #export ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN="b028ba142a0b76feb0123bac66e127cc7d0638a1"
-    #
-    ###[galaxy_server.staging_repo]
-    #export ANSIBLE_GALAXY_SERVER_STAGING_REPO_URL="https://ansible-galaxy.${NETWORK_INTERNAL_DOMAIN}/api/galaxy/content/staging/"
-    #export ANSIBLE_GALAXY_SERVER_STAGING_REPO_TOKEN="${ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN}"
-    #export ANSIBLE_GALAXY_SERVER_STAGING_REPO_VALIDATE_CERTS=no
-    #
-    ###[galaxy_server.published_repo]
-    #export ANSIBLE_GALAXY_SERVER_PUBLISHED_REPO_URL="https://ansible-galaxy.${NETWORK_INTERNAL_DOMAIN}/api/galaxy/content/published/"
-    #export ANSIBLE_GALAXY_SERVER_PUBLISHED_REPO_TOKEN="${ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN}"
-    #export ANSIBLE_GALAXY_SERVER_PUBLISHED_REPO_VALIDATE_CERTS=no
-    #
-    ###[galaxy_server.rh_certified]
-    #export ANSIBLE_GALAXY_SERVER_RH_CERTIFIED_URL="https://ansible-galaxy.${NETWORK_INTERNAL_DOMAIN}/api/galaxy/content/rh-certified/"
-    #export ANSIBLE_GALAXY_SERVER_RH_CERTIFIED_TOKEN="${ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN}"
-    #export ANSIBLE_GALAXY_SERVER_RH_CERTIFIED_VALIDATE_CERTS=no
-    #
-    ###[galaxy_server.community_repo]
-    #export ANSIBLE_GALAXY_SERVER_COMMUNITY_REPO_URL="https://ansible-galaxy.${NETWORK_INTERNAL_DOMAIN}/api/galaxy/content/community/"
-    #export ANSIBLE_GALAXY_SERVER_COMMUNITY_REPO_TOKEN="${ANSIBLE_PRIVATE_AUTOMATION_HUB_TOKEN}"
-    #export ANSIBLE_GALAXY_SERVER_COMMUNITY_REPO_VALIDATE_CERTS=no
 fi

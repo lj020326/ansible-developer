@@ -7,11 +7,11 @@ if [ -t 1 ]; then
 else
     IS_TTY=0
 fi
-
-echo "IS_TTY=$IS_TTY"
+export IS_TTY
 
 # Only print logs if running in a real TTY to keep background output clean
-[[ $IS_TTY -eq 1 ]] && echo "${log_bash} configuring shell env..."
+[[ "${IS_TTY}" -eq 1 ]] && echo "IS_TTY=${IS_TTY}"
+[[ "${IS_TTY}" -eq 1 ]] && echo "${log_bash} configuring shell env..."
 
 function isInstalled() {
     command -v "${1}" >/dev/null 2>&1 || return 1
@@ -19,26 +19,26 @@ function isInstalled() {
 
 # Source global definitions
 if [ -f /etc/bashrc ]; then
-    [[ $IS_TTY -eq 1 ]] && echo "${log_bash} loading global shell env..."
+    [[ "${IS_TTY}" -eq 1 ]] && echo "${log_bash} loading global shell env..."
     # shellcheck source=/dev/null
     source /etc/bashrc
 fi
 
-# Always source environment variables (needed by IntelliJ)
+# Always source environment variables (needed by IntelliJ / PyCharm)
 if [ -f "${HOME}/.bash_env" ]; then
-    [[ $IS_TTY -eq 1 ]] && echo "${log_bash} sourcing .bash_env"
+    [[ "${IS_TTY}" -eq 1 ]] && echo "${log_bash} sourcing .bash_env"
     # shellcheck source=/dev/null
     source "${HOME}/.bash_env"
 fi
 
 if [ -f "${HOME}/.bash_functions" ]; then
-    [[ $IS_TTY -eq 1 ]] && echo "${log_bash} setting functions"
+    [[ "${IS_TTY}" -eq 1 ]] && echo "${log_bash} setting functions"
     # shellcheck source=/dev/null
     source "${HOME}/.bash_functions"
 fi
 
 if [ -f "${HOME}/.bash_aliases" ]; then
-    echo "${log_bash} setting aliases"
+    [[ "${IS_TTY}" -eq 1 ]] && echo "${log_bash} setting aliases"
     # shellcheck source=/dev/null
     source "${HOME}/.bash_aliases"
 fi
@@ -52,7 +52,7 @@ fi
 # fi
 
 # ALWAYS GUARD INTERACTIVE-ONLY COMPONENTS BEHIND IS_TTY
-if [[ $IS_TTY -eq 1 ]]; then
+if [[ "${IS_TTY}" -eq 1 ]]; then
     if [ -f "${HOME}/.bash_prompt" ]; then
         # shellcheck source=/dev/null
         source "${HOME}/.bash_prompt"

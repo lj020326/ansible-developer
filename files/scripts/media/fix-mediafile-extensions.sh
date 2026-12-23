@@ -32,7 +32,7 @@ function reverse_array() {
         VALUE="${ARRAY_SOURCE_REF[$KEY]}"
         # Add the reversed key-value pair to the REVERSED_ARRAY_REF array
         # shellcheck disable=SC2034
-        REVERSED_ARRAY_REF[VALUE]="$KEY"
+        REVERSED_ARRAY_REF["$VALUE"]="$KEY"
     done
 }
 

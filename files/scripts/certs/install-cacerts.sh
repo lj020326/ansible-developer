@@ -2,11 +2,11 @@
 
 # ==============================================================================
 # Script: install-cacerts.sh
-# Version: 2026.5.09-universal
+# Version: 2026.12.22-universal
 # Description: Multi-platform Root CA deduplication (macOS, Linux, MSYS/Cygwin).
 # ==============================================================================
 
-VERSION="2026.5.09-universal"
+VERSION="2026.12.22-universal"
 SCRIPT_NAME="$(basename "$0")"
 CONFIG_FILE="$HOME/.install-cacerts"
 STAGING_DIR="/tmp/cacerts_staging"
@@ -42,6 +42,8 @@ INSTALL_SYSTEM_CACERTS=1
 INSTALL_JDK_CACERTS=1
 INSTALL_DOCKER_CACERTS=0
 INSTALL_PYTHON_CACERTS=1
+STRICT_VERIFY=${STRICT_VERIFY:-0}
+VERIFY_FAILURES=0
 
 # ------------------------------------------------------------------------------
 # Logging & Utilities
@@ -67,6 +69,55 @@ log_info() { [[ $LOG_LEVEL -ge 2 ]] && echo -e "\033[0;32m[INFO ]:\033[0m ==> $1
 log_trace() { [[ $LOG_LEVEL -ge 3 ]] && echo -e "\033[0;34m[TRACE]:\033[0m ==> $1"; }
 log_debug() { [[ $LOG_LEVEL -ge 4 ]] && echo -e "\033[0;35m[DEBUG]:\033[0m ==> $1"; }
 
+function format_cmd() {
+    local formatted=""
+    local arg
+    for arg in "$@"; do
+        formatted+=$(printf '%q ' "$arg")
+    done
+    printf '%s' "${formatted% }"
+}
+
+function execute_cmd() {
+    local cmd_str
+    cmd_str="$(format_cmd "$@")"
+    log_debug "CMD> ${cmd_str}"
+
+    if "$@"; then
+        return 0
+    fi
+
+    local rc=$?
+    log_error "Command failed (exit=${rc}): ${cmd_str}"
+    return "$rc"
+}
+
+function execute_eval_command() {
+    local run_cmd="$1"
+    local allow_fail="${2:-0}"
+    log_debug "EVAL> ${run_cmd}"
+
+    local output rc
+    output=$(eval "${run_cmd}" 2>&1)
+    rc=$?
+
+    if [[ -n "$output" ]]; then
+        log_trace "OUTPUT> ${output}"
+    fi
+
+    if [[ $rc -ne 0 ]]; then
+        if [[ "$allow_fail" -eq 1 ]]; then
+            log_debug "Command exited ${rc} (allowed): ${run_cmd}"
+        else
+            log_error "Command failed (exit=${rc}): ${run_cmd}"
+            if [[ -n "$output" ]]; then
+                log_error "Output: ${output}"
+            fi
+        fi
+    fi
+    return "$rc"
+}
+
 usage() {
     cat <<EOF
 Usage: sudo ./$SCRIPT_NAME [options] [host1:port host2:port ...]
@@ -77,6 +128,7 @@ Options:
   -L LEVEL  Set log level: ERROR WARN INFO TRACE DEBUG (default: INFO)
   -c FILE   Path to config file (Default: $CONFIG_FILE)
   -d        Enable Docker trust store installation
+  -s        Exit non-zero if any verification check fails (default: warn only)
   -v        Show version and exit
   -h        Show help
 
@@ -110,6 +162,39 @@ function get_site_config() {
     fi
 }
 
+function inspect_chain_diagnostics() {
+    local raw_file="$1"
+    local host="$2"
+    local root_tmp="$3"
+
+    local chain_dir="${STAGING_DIR}/chain_${host}"
+    rm -rf "$chain_dir" && mkdir -p "$chain_dir"
+
+    awk '
+        /-----BEGIN CERTIFICATE-----/ { n++; file=sprintf("%s/cert_%02d.pem", dir, n) }
+        n > 0 { print > file }
+        /-----END CERTIFICATE-----/ { close(file) }
+    ' dir="$chain_dir" "$raw_file"
+
+    local cert_pem subj issuer bc is_self_signed=0
+    for cert_pem in "$chain_dir"/cert_*.pem; do
+        [[ -e "$cert_pem" ]] || continue
+        subj=$(openssl x509 -noout -subject -in "$cert_pem" 2>/dev/null)
+        issuer=$(openssl x509 -noout -issuer -in "$cert_pem" 2>/dev/null)
+        bc=$(openssl x509 -noout -ext basicConstraints -in "$cert_pem" 2>/dev/null | tr '\n' ' ' | xargs)
+        log_debug "Chain cert (${host}) [$(basename "$cert_pem")]: ${subj} | ${issuer} | ${bc:-none}"
+    done
+
+    if [[ -s "$root_tmp" ]]; then
+        subj=$(openssl x509 -noout -subject -in "$root_tmp" 2>/dev/null)
+        issuer=$(openssl x509 -noout -issuer -in "$root_tmp" 2>/dev/null)
+        [[ "$subj" == "$issuer" ]] && is_self_signed=1
+        if [[ "$is_self_signed" -eq 0 ]]; then
+            log_warn "Chain for ${host} ends at non-self-signed anchor (${subj}; ${issuer}). Root CA may be missing from server chain and trust stores."
+        fi
+    fi
+}
+
 # ------------------------------------------------------------------------------
 # STAGE 1: COLLECT (Enhanced for Self-Signed & Bit-Merging)
 # ------------------------------------------------------------------------------
@@ -127,8 +212,9 @@ function collect_all_certs() {
         local raw_file="$STAGING_DIR/${host}_${port}_raw.txt"
 
         # Fetch the certificate chain from the server
-        if ! timeout 5 openssl s_client -showcerts -connect "${host}:${port}" -servername "${host}" </dev/null >"$raw_file" 2>/dev/null; then
-            log_warn "Unreachable: $host:$port"
+        local fetch_cmd="timeout 5 openssl s_client -showcerts -connect '${host}:${port}' -servername '${host}' </dev/null >'${raw_file}' 2>/dev/null"
+        if ! execute_eval_command "$fetch_cmd" 1; then
+            log_warn "Unreachable: $host:$port (cmd: ${fetch_cmd})"
             continue
         fi
 
@@ -138,25 +224,30 @@ function collect_all_certs() {
         # Count certificates in the response to identify self-signed/single-cert setups
         local cert_count
         cert_count=$(grep -c "BEGIN CERTIFICATE" "$raw_file")
+        log_debug "Fetched ${cert_count} certificate(s) for ${host}:${port}"
 
         if [ "$cert_count" -eq 1 ]; then
             # ENHANCEMENT: If only one cert is present, it is either self-signed
             # or the only anchor provided. We must trust it directly.
-            openssl x509 -in "$raw_file" -out "$root_tmp" 2>/dev/null
+            execute_cmd openssl x509 -in "$raw_file" -out "$root_tmp"
         elif [ "$cert_count" -gt 1 ]; then
             # Extract the LAST certificate in the chain (The Root/Anchor)
-            awk '
+            execute_eval_command "awk '
                 /-----BEGIN CERTIFICATE-----/ { i=0; delete lines; }
-                { lines[i++] = $0 }
+                { lines[i++] = \$0 }
                 /-----END CERTIFICATE-----/ {
                     for (j=0; j<i; j++) cert_lines[j] = lines[j];
                     cert_len = i;
                 }
                 END { for (k=0; k<cert_len; k++) print cert_lines[k] }
-            ' "$raw_file" >"$root_tmp"
+            ' '${raw_file}' >'${root_tmp}'"
         fi
 
         if [ -s "$root_tmp" ]; then
+            if [[ "$LOG_LEVEL" -ge 3 ]]; then
+                inspect_chain_diagnostics "$raw_file" "$host" "$root_tmp"
+            fi
+
             local fp
             local subject
             local final_name
@@ -171,11 +262,7 @@ function collect_all_certs() {
             [ ! -f "$final_name" ] && cp "$root_tmp" "$final_name"
 
             # Bit-merge flags (Logical OR) to ensure we do not duplicate prompts for the same cert
-            local existing_sys
-            local existing_jdk
-            local existing_doc
-            local existing_py
-
+            local existing_sys existing_jdk existing_doc existing_py
             existing_sys=0
             existing_jdk=0
             existing_doc=0
@@ -218,15 +305,15 @@ function commit_certs() {
 
                 # 1. Convert PEM to DER format (optional but prevents API parser errors)
                 local der_file="${STAGING_DIR}/${fp_ext}.der"
-                openssl x509 -in "$cert_file" -outform DER -out "$der_file" 2>/dev/null || der_file="$cert_file"
+                execute_eval_command "openssl x509 -in '${cert_file}' -outform DER -out '${der_file}' 2>/dev/null || cp '${cert_file}' '${der_file}'"
 
                 # 2. Add certificate directly to System Keychain
-                sudo security add-certificates -k /Library/Keychains/System.keychain "$der_file"
+                execute_cmd security add-certificates -k /Library/Keychains/System.keychain "$der_file"
 
                 # 3. Apply Trust Settings (Use trustAsRoot OR trustRoot without multiple policy flags)
-                sudo security add-trusted-cert -d -r trustAsRoot -k /Library/Keychains/System.keychain "$der_file" 2>/dev/null ||
-                    sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$der_file"
-
+                if ! execute_cmd security add-trusted-cert -d -r trustAsRoot -k /Library/Keychains/System.keychain "$der_file"; then
+                    execute_cmd security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain "$der_file"
+                fi
                 #                # Use -d to add to Admin trust settings (requires sudo)
                 #                # Adding specific policies (-p) to resolve "parameter not valid" errors
                 #                sudo security add-trusted-cert -d -r trustAsRoot -p ssl -p basic -k /Library/Keychains/System.keychain "$cert_file"
@@ -237,7 +324,7 @@ function commit_certs() {
                 if [ -d "$CACERT_TRUST_DIR" ]; then
                     local target_path="${CACERT_TRUST_DIR}/${fp_ext}.${TRUST_CERT_EXT}"
                     log_info "Writing system cert to: $target_path"
-                    sudo cp "$cert_file" "$target_path"
+                    execute_cmd cp "$cert_file" "$target_path"
                 else
                     log_error "System trust directory $CACERT_TRUST_DIR not found."
                 fi
@@ -247,7 +334,7 @@ function commit_certs() {
                 local win_cert_path
                 win_cert_path=$(type -p cygpath >/dev/null && cygpath -w "$cert_file" || echo "$cert_file")
                 log_info "Adding to Windows Root store: certutil -addstore root $win_cert_path"
-                certutil -addstore root "$win_cert_path" >/dev/null 2>&1
+                execute_eval_command "certutil -addstore root '${win_cert_path}' >/dev/null 2>&1"
             fi
         fi
 
@@ -259,9 +346,9 @@ function commit_certs() {
             if [ -f "$j_path" ]; then
                 log_debug "Updating JDK Store: $j_path"
                 # Remove old alias if present to prevent "already exists" errors
-                keytool -delete -alias "$fp_ext" -keystore "$j_path" -storepass changeit >/dev/null 2>&1
+                execute_eval_command "keytool -delete -alias '${fp_ext}' -keystore '${j_path}' -storepass changeit >/dev/null 2>&1" 1 || true
                 # Import the new root
-                keytool -importcert -noprompt -keystore "$j_path" -storepass changeit -alias "$fp_ext" -file "$cert_file" >/dev/null 2>&1
+                execute_eval_command "keytool -importcert -noprompt -keystore '${j_path}' -storepass changeit -alias '${fp_ext}' -file '${cert_file}' >/dev/null 2>&1"
             else
                 log_warn "JDK flag set but cacerts not found. Check JAVA_HOME."
             fi
@@ -273,7 +360,7 @@ function commit_certs() {
             py_path=$(python3 -m certifi 2>/dev/null)
             if [ -f "$py_path" ]; then
                 log_debug "Appending to Python certifi: $py_path"
-                grep -q "$fp_ext" "$py_path" || (echo -e "\n# FP: $fp_ext" >>"$py_path" && cat "$cert_file" >>"$py_path")
+                execute_eval_command "grep -q '${fp_ext}' '${py_path}' || { echo -e '\n# FP: ${fp_ext}' >>'${py_path}' && cat '${cert_file}' >>'${py_path}'; }"
             fi
         fi
 
@@ -284,8 +371,8 @@ function commit_certs() {
             host_map=$(grep -l "$fp_ext" "$STAGING_DIR"/*_root.pem | head -n 1 | xargs basename | cut -d'_' -f1,2 | sed 's/_/:/')
             if [ -n "$host_map" ]; then
                 log_info "Installing Docker cert for $host_map"
-                sudo mkdir -p "/etc/docker/certs.d/$host_map"
-                sudo cp "$cert_file" "/etc/docker/certs.d/$host_map/ca.crt"
+                execute_cmd mkdir -p "/etc/docker/certs.d/$host_map"
+                execute_cmd cp "$cert_file" "/etc/docker/certs.d/$host_map/ca.crt"
             fi
         fi
     done
@@ -295,8 +382,8 @@ function commit_certs() {
         for cmd in "update-ca-trust extract" "update-ca-certificates"; do
             read -r base_cmd args <<<"$cmd"
             if command -v "$base_cmd" >/dev/null; then
-                log_info "sudo $base_cmd $args"
-                sudo "$base_cmd" "$args"
+                log_info "$base_cmd $args"
+                execute_eval_command "$base_cmd $args"
             fi
         done
     fi
@@ -307,26 +394,62 @@ function commit_certs() {
 # ------------------------------------------------------------------------------
 function verify_trust() {
     log_info "STAGE 3: Verifying full site list..."
+    log_debug "CA env: SSL_CERT_FILE='${SSL_CERT_FILE:-<unset>}' REQUESTS_CA_BUNDLE='${REQUESTS_CA_BUNDLE:-<unset>}' CURL_CA_BUNDLE='${CURL_CA_BUNDLE:-<unset>}'"
+
     local config_entries=("$@")
+    local pass_count=0
+    local fail_count=0
+
     for entry in "${config_entries[@]}"; do
         IFS='|' read -r site rest <<<"$entry"
-        if curl -Is --connect-timeout 2 "https://$site" >/dev/null 2>&1; then
+        local verify_cmd="curl -IsS --connect-timeout 2 'https://${site}'"
+        local curl_out curl_rc
+        log_debug "VERIFY> ${verify_cmd}"
+        curl_out=$(eval "${verify_cmd}" 2>&1)
+        curl_rc=$?
+        if [[ $curl_rc -eq 0 ]]; then
             echo -e "  \033[0;32m[PASS]\033[0m $site"
+            pass_count=$((pass_count + 1))
         else
             echo -e "  \033[0;31m[FAIL]\033[0m $site"
+            log_error "Verify failed for ${site} (exit=${curl_rc}): ${verify_cmd}"
+            if [[ -n "$curl_out" ]]; then
+                log_error "curl output: ${curl_out}"
+            fi
+
+            local verbose_cmd="curl -vI --connect-timeout 3 'https://${site}'"
+            log_debug "VERIFY-VERBOSE> ${verbose_cmd}"
+            local verbose_out
+            verbose_out=$(eval "${verbose_cmd}" 2>&1 || true)
+            if [[ "$LOG_LEVEL" -ge 3 ]]; then
+                log_trace "curl -vI output:\n${verbose_out}"
+            fi
+
+            if [[ -n "${SSL_CERT_FILE:-}" || -n "${CURL_CA_BUNDLE:-}" ]]; then
+                local unset_cmd="env -u SSL_CERT_FILE -u REQUESTS_CA_BUNDLE -u CURL_CA_BUNDLE curl -IsS --connect-timeout 2 'https://${site}'"
+                log_debug "VERIFY-NO-CA-ENV> ${unset_cmd}"
+                if eval "${unset_cmd}" >/dev/null 2>&1; then
+                    log_warn "Site ${site} PASSES without SSL_CERT_FILE/CURL_CA_BUNDLE overrides (bundle is missing your CA)."
+                fi
+            fi
+            fail_count=$((fail_count + 1))
         fi
     done
+
+    VERIFY_FAILURES=$fail_count
+    log_info "Verification summary: ${pass_count} passed, ${fail_count} failed (non-fatal unless -s is set)."
 }
 
 # ------------------------------------------------------------------------------
 # Main
 # ------------------------------------------------------------------------------
 main() {
-    while getopts "L:c:dvxh" opt; do
+    while getopts "L:c:dsvxh" opt; do
         case "${opt}" in
         L) set_log_level "${OPTARG}" ;;
         c) CONFIG_FILE="${OPTARG}" ;;
         d) INSTALL_DOCKER_CACERTS=1 ;;
+        s) STRICT_VERIFY=1 ;;
         v) echo "$VERSION" && exit ;;
         x) LOG_LEVEL=4 ;;
         h) usage 0 ;;
@@ -343,13 +466,21 @@ main() {
         }
     fi
 
-    local __CONFIG_LIST
-    IFS=$'\n' read -d '' -r -a __CONFIG_LIST <<<"$(get_site_config "$@")"
+    local __CONFIG_LIST=()
+    local line
+    while IFS= read -r line; do
+        [[ -n "$line" ]] && __CONFIG_LIST+=("$line")
+    done < <(get_site_config "$@")
 
     collect_all_certs "${__CONFIG_LIST[@]}"
     commit_certs
     verify_trust "${__CONFIG_LIST[@]}"
     log_info "Batch installation complete."
+
+    if [[ "$STRICT_VERIFY" -eq 1 && "$VERIFY_FAILURES" -gt 0 ]]; then
+        log_error "Verification failed for ${VERIFY_FAILURES} site(s) (-s enabled)."
+        exit 1
+    fi
 }
 
 main "$@"

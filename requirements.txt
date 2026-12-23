@@ -1,6 +1,6 @@
 ansi2html
 ansible-compat
-ansible-core>=2.21.0,<2.22.0
+ansible-core>=2.22.1,<2.23.0
 #ansible-core
 ansible-lint
 api-client

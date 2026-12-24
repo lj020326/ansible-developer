@@ -2,7 +2,7 @@
 
 TARGET_HOST=${1:-stepca.admin.johnson.int}
 TARGET_PORT=${2:-443}
-FETCH_CERT_DIR=${3:-"${HOME}/.certs"}
+FETCH_CERT_DIR="${3:-${HOME}/.certs}"
 
 #ENDPOINT_NAME="${TARGET_HOST}_${TARGET_PORT}"
 # shellcheck disable=SC2034

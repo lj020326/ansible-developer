@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>org.ljohnson.records.rsync-bidir</string>
+    <key>ProgramArguments</key>
+    <array>
+        <!-- <string>/Users/ljohnson/.pyenv/shims/python3</string> -->
+        <string>__PYTHON_BIN__</string>
+        <string>/Users/ljohnson/bin/sync-records-bidirectional.py</string>
+    </array>
+    <!-- Remove RunAtLoad to avoid firing too early at login -->
+    <!-- <key>RunAtLoad</key><true/> -->
+
+<!--    &lt;!&ndash; Run every hour at :20 past, but with some forgiveness &ndash;&gt;-->
+<!--    <key>StartCalendarInterval</key>-->
+<!--    <dict>-->
+<!--        <key>Minute</key>-->
+<!--        <integer>20</integer>-->
+<!--    </dict>-->
+
+    <key>StartInterval</key>
+    <integer>21600</integer>
+
+    <!-- Optional: Also run ~60 seconds after any change in the mount dir (reacts to mount appearing) -->
+    <key>WatchPaths</key>
+    <array>
+        <string>/Users/ljohnson/data/Records</string>
+    </array>
+
+    <!-- Throttle: Don't run more often than every 60 seconds (safety if WatchPaths triggers too much) -->
+    <key>ThrottleInterval</key>
+    <integer>60</integer>
+
+    <key>StandardOutPath</key>
+    <string>/tmp/rsync.records-bidir.stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/rsync.records-bidir.stdout.log</string>
+<!--    <key>StandardErrorPath</key>-->
+<!--    <string>/tmp/rsync.records-bidir.stderr.log</string>-->
+    <key>LowPriorityIO</key>
+    <true/>
+    <key>Nice</key>
+    <integer>12</integer>
+</dict>
+</plist>

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 
-import os
-import sys
 import argparse
 import logging
+import os
+import ssl
+import sys
 
 # ref: https://stackoverflow.com/questions/24374400/verifying-https-certificates-with-urllib-request
+import urllib.error
 import urllib.request
-import ssl
 
 # Part A: Globals & Utils
 
@@ -25,21 +26,19 @@ logging.basicConfig(
     level=_LOGLEVEL_DEFAULT,
     format='%(asctime)s [%(levelname)s]: %(message)s'
 )
-log = logging.getLogger()
-#log = logging.getLogger(progname)
+log = logging.getLogger(progname)
+
 
 def get_executable_name() -> str:
-    from sys import executable
     from pathlib import Path
+    from sys import executable
     return Path(executable).name
 
+
 def path_type(path):
-    if os.path.isfile(path):
+    if os.path.isfile(path) or os.path.isdir(path):
         return path
-    elif os.path.isdir(path):
-        return path
-    else:
-        raise argparse.ArgumentTypeError(f"Invalid path: {path}")
+    raise argparse.ArgumentTypeError(f"Invalid path: {path}")
 
 
 class SSLValidater:
@@ -64,35 +63,35 @@ class SSLValidater:
             if self.ca_certs_file:
                 # Specify a CA certificate bundle (if needed)
                 context = ssl.create_default_context(cafile=self.ca_certs_file)
-                response = urllib.request.urlopen(self.endpoint_url, context=context)
+                urllib.request.urlopen(self.endpoint_url, context=context)
                 log.info("Connection successful with specified CA bundle")
             else:
-                log.info("Using default openssl_cafile ==> %s" % self.openssl_cafile)
-                response = urllib.request.urlopen(self.endpoint_url)
+                log.info("Using default openssl_cafile ==> %s", self.openssl_cafile)
+                urllib.request.urlopen(self.endpoint_url)
                 log.info("Connection successful with default SSL context")
         except urllib.error.URLError as e:
-            log.error(f"Connection failed: {e}")
+            log.error("Connection failed: %s", e)
 
 
 if __name__ == "__main__":
 
     execname = get_executable_name()
 
-    prog_usage = '''
-    ({1}) is a simple python ssl connection validator using urllib.
+    prog_usage = f'''
+    ({progname}) is a simple python ssl connection validator using pycurl.
 
     Examples of use:
 
-        {0} {1} https://example.com/health
-        {0} {1} -L DEBUG https://example.int:8443/health
-        {0} {1} --ca_certs_file /etc/service/bundle.pem google.com
+        {execname} {progname} https://example.com/health
+        {execname} {progname} -L DEBUG https://example.int:8443/health
+        {execname} {progname} --ca_certs_file /etc/service/bundle.pem google.com
 
     On Unix-like systems, this script can be ran via the Shebang:
 
-        {1} https://10.0.1.10:8443
-        {1} -C /etc/service/bundle.pem https://google.com
+        {progname} https://10.0.1.10:8443
+        {progname} -C /etc/service/bundle.pem https://google.com
 
-    '''.format(execname, progname)
+    '''
 
     parser = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter,
                                      description="Validate SSL connection / certificate using urllib",
@@ -104,7 +103,7 @@ if __name__ == "__main__":
 
     parser.add_argument('-V', '--version',
                         action='version',
-                        version='%(prog)s {version}'.format(version=__version__),
+                        version=f'%(prog)s {__version__}',
                         help='show version')
 
     parser.add_argument("-L", "--loglevel",
@@ -119,15 +118,15 @@ if __name__ == "__main__":
     args, additional_args = parser.parse_known_args()
 
     log.setLevel(args.loglevel)
-    log.debug("loglevel ==> [%s]" % logging.getLevelName(log.level))
+    log.debug("loglevel ==> [%s]", logging.getLevelName(log.level))
 
     log.debug("started")
 
     if additional_args:
-        log.debug("additional args=%s" % additional_args)
+        log.debug(f"additional args={additional_args}")
 
-    log.debug("args.url [%s]" % args.url)
-    log.debug("args.ca_certs_file [%s]" % args.ca_certs_file)
+    log.debug(f"args.url [{args.url}]")
+    log.debug(f"args.ca_certs_file [{args.ca_certs_file}]")
 
     sslValidater = SSLValidater(
         endpoint_url=args.url,

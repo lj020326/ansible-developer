@@ -420,6 +420,55 @@ function mypy_lint() {
     fi
 }
 
+unalias sync_macos_ca_bundle 1>/dev/null 2>&1 || true
+unset -f sync_macos_ca_bundle || true
+function sync_macos_ca_bundle() {
+    local bundle_path="${MACOS_CA_BUNDLE_PATH:-${HOME}/.cache/dettonville/macos-ca-bundle.pem}"
+    local max_age="${MACOS_CA_BUNDLE_MAX_AGE_SEC:-86400}"
+    local force_refresh="${MACOS_CA_BUNDLE_FORCE_REFRESH:-0}"
+    local sync_script="${HOME}/bin/sync-macos-ca-bundle.py"
+
+    [[ "${PLATFORM:-}" == *"DARWIN"* ]] || return 0
+
+    if [[ ! -x "${sync_script}" && -x "${ANSIBLE_DEVELOPER_REPO:-}/files/scripts/mac_os/sync-macos-ca-bundle.py" ]]; then
+        sync_script="${ANSIBLE_DEVELOPER_REPO}/files/scripts/mac_os/sync-macos-ca-bundle.py"
+    fi
+    [[ -f "${sync_script}" ]] || return 1
+
+    local args=(
+        --output "${bundle_path}"
+        --max-age "${max_age}"
+    )
+    if [[ "${force_refresh}" == "1" ]]; then
+        args+=(--force)
+    fi
+
+    if [[ -x "${sync_script}" ]]; then
+        "${sync_script}" "${args[@]}" >/dev/null || return 1
+    else
+        command -v python3 >/dev/null 2>&1 || return 1
+        python3 "${sync_script}" "${args[@]}" >/dev/null || return 1
+    fi
+
+    [[ -s "${bundle_path}" ]] || return 1
+
+    if [[ -z "${SSL_CERT_FILE:-}" || "${SSL_CERT_FILE}" == "${bundle_path}" ]]; then
+        export SSL_CERT_FILE="${bundle_path}"
+    fi
+    if [[ -z "${REQUESTS_CA_BUNDLE:-}" || "${REQUESTS_CA_BUNDLE}" == "${bundle_path}" ]]; then
+        export REQUESTS_CA_BUNDLE="${bundle_path}"
+    fi
+    if [[ -z "${CURL_CA_BUNDLE:-}" || "${CURL_CA_BUNDLE}" == "${bundle_path}" ]]; then
+        export CURL_CA_BUNDLE="${bundle_path}"
+    fi
+    if [[ -z "${AWS_CA_BUNDLE:-}" || "${AWS_CA_BUNDLE}" == "${bundle_path}" ]]; then
+        export AWS_CA_BUNDLE="${bundle_path}"
+    fi
+    if [[ -z "${NODE_EXTRA_CA_CERTS:-}" || "${NODE_EXTRA_CA_CERTS}" == "${bundle_path}" ]]; then
+        export NODE_EXTRA_CA_CERTS="${bundle_path}"
+    fi
+}
+
 unalias git_rebase_upstream 1>/dev/null 2>&1 || true
 unset -f git_rebase_upstream || true
 function git_rebase_upstream() {
@@ -1605,4 +1654,216 @@ function find_chown_nonmatching() {
     eval "$FIND_AND_CHOWN_CMD"
 
     echo "finished"
+}
+
+#---------------------
+# LOGGING RELATED
+LOG_ERROR=0
+LOG_WARN=1
+LOG_INFO=2
+LOG_TRACE=3
+LOG_DEBUG=4
+
+declare -A LOGLEVEL_TO_STR
+LOGLEVEL_TO_STR["${LOG_ERROR}"]="ERROR"
+LOGLEVEL_TO_STR["${LOG_WARN}"]="WARN"
+LOGLEVEL_TO_STR["${LOG_INFO}"]="INFO"
+LOGLEVEL_TO_STR["${LOG_TRACE}"]="TRACE"
+LOGLEVEL_TO_STR["${LOG_DEBUG}"]="DEBUG"
+
+# string formatters
+if [[ -t 1 ]]; then
+    tty_escape() { printf "\033[%sm" "$1"; }
+else
+    tty_escape() { :; }
+fi
+function tty_mkbold() { tty_escape "1;$1"; }
+# shellcheck disable=SC2034
+tty_underline="$(tty_escape "4;39")"
+tty_blue="$(tty_mkbold 34)"
+tty_red="$(tty_mkbold 31)"
+tty_orange="$(tty_mkbold 33)"
+tty_bold="$(tty_mkbold 39)"
+tty_reset="$(tty_escape 0)"
+
+unalias reverse_array 1>/dev/null 2>&1 || true
+unset -f reverse_array || true
+function reverse_array() {
+    local -n ARRAY_SOURCE_REF=$1
+    local -n REVERSED_ARRAY_REF=$2
+    # Iterate over the keys of the LOGLEVEL_TO_STR array
+    for KEY in "${!ARRAY_SOURCE_REF[@]}"; do
+        # Get the value associated with the current key
+        VALUE="${ARRAY_SOURCE_REF[$KEY]}"
+        # Add the reversed key-value pair to the REVERSED_ARRAY_REF array
+        # shellcheck disable=SC2034
+        REVERSED_ARRAY_REF["$VALUE"]="$KEY"
+    done
+}
+
+declare -A LOGLEVELSTR_TO_LEVEL
+reverse_array LOGLEVEL_TO_STR LOGLEVELSTR_TO_LEVEL
+
+LOG_LEVEL=${LOG_INFO}
+
+function log_error() { [ "$LOG_LEVEL" -ge "$LOG_ERROR" ] && log_message "${LOG_ERROR}" "${1}"; }
+function log_warn()  { [ "$LOG_LEVEL" -ge "$LOG_WARN" ]  && log_message "${LOG_WARN}" "${1}"; }
+function log_info()  { [ "$LOG_LEVEL" -ge "$LOG_INFO" ]  && log_message "${LOG_INFO}" "${1}"; }
+function log_trace() { [ "$LOG_LEVEL" -ge "$LOG_TRACE" ] && log_message "${LOG_TRACE}" "${1}"; }
+function log_debug() { [ "$LOG_LEVEL" -ge "$LOG_DEBUG" ] && log_message "${LOG_DEBUG}" "${1}"; }
+
+unalias shell_join 1>/dev/null 2>&1 || true
+unset -f shell_join || true
+function shell_join() {
+    local arg
+    printf "%s" "$1"
+    shift
+    for arg in "$@"; do
+        printf " "
+        printf "%s" "${arg// /\ }"
+    done
+}
+
+function chomp() { printf "%s" "${1/"$'\n'"/}"; }
+function ohai()  { printf "${tty_blue}==>${tty_bold} %s${tty_reset}\n" "$(shell_join "$@")"; }
+function abort() { trap - ERR; log_error "$@"; exit 1; }
+function warn()  { log_warn "$@"; }
+function error() { log_error "$@"; }
+function fail()  { trap - ERR; error "$@"; exit 1; }
+
+unalias log_message 1>/dev/null 2>&1 || true
+unset -f log_message || true
+function log_message() {
+    local LOG_MESSAGE_LEVEL="${1}"
+    local LOG_MESSAGE="${2}"
+    ## remove first item from FUNCNAME array
+    #  local CALLING_FUNCTION_ARRAY=("${FUNCNAME[@]:2}")
+    ## Get the length of the array
+    local CALLING_FUNCTION_ARRAY_LENGTH=${#FUNCNAME[@]}
+    local CALLING_FUNCTION_ARRAY=("${FUNCNAME[@]:2:$((CALLING_FUNCTION_ARRAY_LENGTH - 3))}")
+    #  echo "CALLING_FUNCTION_ARRAY[@]=${CALLING_FUNCTION_ARRAY[@]}"
+
+    local CALL_ARRAY_LENGTH=${#CALLING_FUNCTION_ARRAY[@]}
+    local REVERSED_CALL_ARRAY=()
+    for ((i = CALL_ARRAY_LENGTH - 1; i >= 0; i--)); do
+        REVERSED_CALL_ARRAY+=("${CALLING_FUNCTION_ARRAY[i]}")
+    done
+    #  echo "REVERSED_CALL_ARRAY[@]=${REVERSED_CALL_ARRAY[@]}"
+
+    #  local CALLING_FUNCTION_STR="${CALLING_FUNCTION_ARRAY[*]}"
+    ## ref: https://stackoverflow.com/questions/1527049/how-can-i-join-elements-of-a-bash-array-into-a-delimited-string#17841619
+    local SEPARATOR=":"
+    local CALLING_FUNCTION_STR
+    CALLING_FUNCTION_STR=$(printf "${SEPARATOR}%s" "${REVERSED_CALL_ARRAY[@]}")
+    CALLING_FUNCTION_STR=${CALLING_FUNCTION_STR:${#SEPARATOR}}
+
+    local LOG_LEVEL_STR="${LOGLEVEL_TO_STR[${LOG_MESSAGE_LEVEL}]}"
+    local PADDED_LOG_LEVEL
+    PADDED_LOG_LEVEL=$(printf "%-5s" "${LOG_LEVEL_STR}")
+    local LOG_PREFIX="${CALLING_FUNCTION_STR}():"
+
+    if [ "${LOG_MESSAGE_LEVEL}" -eq $LOG_INFO ]; then
+        printf "${tty_blue}[${PADDED_LOG_LEVEL}]: ==> ${LOG_PREFIX}${tty_reset} %s\n" "${LOG_MESSAGE}" >&2
+    elif [ "${LOG_MESSAGE_LEVEL}" -eq $LOG_WARN ]; then
+        printf "${tty_orange}[${PADDED_LOG_LEVEL}]: ==> ${LOG_PREFIX}${tty_bold} %s${tty_reset}\n" "${LOG_MESSAGE}" >&2
+    elif [ "${LOG_MESSAGE_LEVEL}" -le $LOG_ERROR ]; then
+        printf "${tty_red}[${PADDED_LOG_LEVEL}]: ==> ${LOG_PREFIX}${tty_bold} %s${tty_reset}\n" "${LOG_MESSAGE}" >&2
+    else
+        printf "${tty_bold}[${PADDED_LOG_LEVEL}]: ==> ${LOG_PREFIX}${tty_reset} %s\n" "${LOG_MESSAGE}" >&2
+    fi
+}
+
+unalias set_log_level 1>/dev/null 2>&1 || true
+unset -f set_log_level || true
+function set_log_level() {
+    LOG_LEVEL_STR=$1
+    if [ "${LOGLEVELSTR_TO_LEVEL[${LOG_LEVEL_STR}]+abc}" ]; then
+        LOG_LEVEL="${LOGLEVELSTR_TO_LEVEL[${LOG_LEVEL_STR}]}"
+    else
+        abort "Unknown log level of [${LOG_LEVEL_STR}]"
+    fi
+}
+
+#---------------------
+# HELPER UTILS RELATED
+unalias execute 1>/dev/null 2>&1 || true
+unset -f execute || true
+function execute() {
+    log_info "CMD> ${*}"
+    if ! "$@"; then
+        abort "$(printf "Failed during: %s" "$(shell_join "$@")")"
+    fi
+}
+
+unalias execute_eval_command 1>/dev/null 2>&1 || true
+unset -f execute_eval_command || true
+function execute_eval_command() {
+    local RUN_COMMAND=${*}
+    log_info "CMD> ${RUN_COMMAND}"
+    COMMAND_RESULT=$(eval "${RUN_COMMAND}")
+    local RETURN_STATUS=$?
+    if [[ $RETURN_STATUS -eq 0 ]]; then
+        log_debug $'\n'"${COMMAND_RESULT}"
+    else
+        log_error "ERROR (${RETURN_STATUS})"
+        abort "$(printf "Failed during: %s" "${RUN_COMMAND}")"
+    fi
+}
+
+unalias is_installed 1>/dev/null 2>&1 || true
+unset -f is_installed || true
+function is_installed() { command -v "${1}" >/dev/null 2>&1 || return 1; }
+
+unalias check_required_commands 1>/dev/null 2>&1 || true
+unset -f check_required_commands || true
+function check_required_commands() {
+    missingCommands=""
+    for currentCommand in "$@"; do
+        is_installed "${currentCommand}" || missingCommands="${missingCommands} ${currentCommand}"
+    done
+    if [[ -n "${missingCommands}" ]]; then
+        fail "Please install the following commands required by this script:${missingCommands}"
+    fi
+}
+
+unalias major_minor 1>/dev/null 2>&1 || true
+unset -f major_minor || true
+function major_minor() {
+    echo "${1%%.*}.$(x="${1#*.}"; echo "${x%%.*}")"
+}
+unalias version_ge 1>/dev/null 2>&1 || true
+unset -f version_ge || true
+function version_ge() {
+    [[ "${1%.*}" -gt "${2%.*}" ]] || [[ "${1%.*}" -eq "${2%.*}" && "${1#*.}" -ge "${2#*.}" ]]
+}
+unalias test_git 1>/dev/null 2>&1 || true
+unset -f test_git || true
+function test_git() {
+    [[ -x "$1" ]] || return 1
+    local out
+    out="$("$1" --version 2>/dev/null)"
+    [[ "${out}" =~ "git version "([^ ]*).* ]] && version_ge "$(major_minor "${BASH_REMATCH[1]}")" "$(major_minor "${REQUIRED_GIT_VERSION}")"
+}
+unalias test_python3 1>/dev/null 2>&1 || true
+unset -f test_python3 || true
+function test_python3() {
+    [[ -x "$1" ]] || return 1
+    local out ver
+    out="$("$1" --version 2>/dev/null)"
+    ver="${out%% (*}"
+    version_ge "$(major_minor "${ver##* }")" "$(major_minor "${REQUIRED_SYSTEM_PYTHON3_VERSION}")"
+}
+unalias find_tool 1>/dev/null 2>&1 || true
+unset -f find_tool || true
+function find_tool() {
+    [[ $# -eq 1 ]] || return 1
+    local executable
+    while read -r executable; do
+        if [[ "${executable}" != /* ]]; then
+            warn "Ignoring ${executable} (relative paths don't work)"
+        elif "test_${1}" "${executable}"; then
+            echo "${executable}"
+            break
+        fi
+    done < <(which -a "$1")
 }

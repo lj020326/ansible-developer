@@ -24,11 +24,11 @@ prepend_path() {
 }
 
 # Default values for shell variables we use
-PYTHONPATH=${PYTHONPATH-""}
-PATH=${PATH-""}
-MANPATH=${MANPATH-$(manpath)}
+PYTHONPATH=${PYTHONPATH:-""}
+PATH=${PATH:-""}
+MANPATH=${MANPATH:-""}
 PYTHON=$(command -v python3 || command -v python)
-PYTHON_BIN=${PYTHON_BIN-$PYTHON}
+PYTHON_BIN=${PYTHON_BIN:-$PYTHON}
 
 verbosity=${1:-info} # Defaults to `info' if unspecified
 

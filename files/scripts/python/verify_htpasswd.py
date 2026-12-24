@@ -5,12 +5,13 @@ Verifies that a password hash matches the given username inside a .htpasswd file
 using the native bcrypt engine directly, eliminating unmaintained passlib issues.
 """
 
-import os
-import sys
 import argparse
 import getpass
-from argparse import RawTextHelpFormatter
 import logging
+import os
+import sys
+from argparse import RawTextHelpFormatter
+
 import bcrypt
 
 # Script metadata matching template structure

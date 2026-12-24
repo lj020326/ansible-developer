@@ -1,7 +1,7 @@
 ansi2html
-ansible
 ansible-compat
-ansible-core
+ansible-core>=2.21.0,<2.22.0
+#ansible-core
 ansible-lint
 api-client
 api-client-pydantic
@@ -77,6 +77,7 @@ mistune
 molecule
 molecule-docker
 molecule-plugins
+mypy
 mypy-extensions
 nbclient
 nbconvert
@@ -107,13 +108,15 @@ psutil
 ptyprocess
 #pure-eval
 py
+Pygments
 pyasn1
 #pyasn1-modules
 pycodestyle
 pycparser
+pycurl
 pydantic
 pyflakes
-Pygments
+pylint
 pyparsing
 #pyrsistent
 PySnooper

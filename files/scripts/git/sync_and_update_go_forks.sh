@@ -59,7 +59,7 @@ for REPO in "${REPOS[@]}"; do
 
     # 2. Add/configure upstream remote
     echo "==> [2/6] Configuring upstream remote..."
-    if ! git remote | grep -q "^upstream$"; then
+    if ! git remote get-url upstream >/dev/null 2>&1; then
         git remote add upstream "${UPSTREAM_URL}"
     else
         git remote set-url upstream "${UPSTREAM_URL}"

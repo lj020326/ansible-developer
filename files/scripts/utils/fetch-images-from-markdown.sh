@@ -5,8 +5,8 @@ function abort() {
     exit 1
 }
 
-export MARKDOWN_FILE=${1:-"README.md"}
-export IMAGE_DIR=${2:-"./img"}
+export MARKDOWN_FILE="${1:-README.md}"
+export IMAGE_DIR="${2:-./img}"
 ORIG_DIR="$(pwd)"
 export ORIG_DIR
 

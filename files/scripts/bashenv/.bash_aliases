@@ -133,6 +133,7 @@ alias getcertinfo="openssl x509 -text -noout -in"
 alias getcertfingerprint="get_cert_fingerprint"
 alias gethostcertinfo="get_host_cert_info"
 alias findcertsbyserialnumber="find_certs_by_serial_number"
+alias validatesslcurl="validate-ssl-endpoint.sh"
 alias validatehostcert="validate_host_cert.py"
 alias fixchromedns="sudo fix-chrome-dns.sh"
 
@@ -153,6 +154,7 @@ alias rsyncisofile="rsync -arP -e'ssh -o StrictHostKeyChecking=no' --rsync-path 
 alias rsync_cacerts="rsync -arog --update -e'ssh -o StrictHostKeyChecking=no' --rsync-path 'sudo -u root rsync' \
   /usr/local/ssl/ \
   administrator@vcontrol01.johnson.int:/usr/local/ssl/"
+alias listcertdir="ls -Fla /usr/local/ssl/certs"
 
 #alias rsyncnew='rsync -arv --no-links --update --progress --exclude=node_modules --exclude=venv /jdrive/media/torrents/completed/new /x/save/movies/; rm /jdrive/media/torrents/completed/new/*'
 alias rsyncmirror='rsync -ar --info=progress2 --delete --update'
@@ -283,7 +285,7 @@ alias cagetaccountpwd="ca_get_account_pwd"
 
 ## ref: https://askubuntu.com/questions/20865/is-it-possible-to-remove-a-particular-host-key-from-sshs-known-hosts-file
 alias sshclearhostkey='ssh-keygen -R'
-alias sshresetkeys="ssh_reset_key"
+alias sshresetkeys="ssh_reset_keys"
 
 alias create-crypt-passwd="openssl passwd -1 "
 alias verifyhtpasswd="verify_htpasswd.py"

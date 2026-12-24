@@ -10,7 +10,7 @@ BACKUP_SCRIPT=/opt/scripts/rsync-incremental-backup-local
 BACKUP_LABEL="daily"
 SOURCE_DIR="/srv/records"
 DEST_DIR="/srv/backups/records/${BACKUP_LABEL}"
-#CONFIG_FILEPATH=${4:-"${HOME}/.backups.cfg"}
+#CONFIG_FILEPATH="${4:-${HOME}/.backups.cfg}"
 CONFIG_FILEPATH=""
 
 ## These defaults may be overridden by the file sourced from CONFIG_FILEPATH
@@ -46,7 +46,7 @@ function reverse_array() {
         VALUE="${ARRAY_SOURCE_REF[$KEY]}"
         # Add the reversed key-value pair to the REVERSED_ARRAY_REF array
         # shellcheck disable=SC2034
-        REVERSED_ARRAY_REF[VALUE]="$KEY"
+        REVERSED_ARRAY_REF["$VALUE"]="$KEY"
     done
 }
 

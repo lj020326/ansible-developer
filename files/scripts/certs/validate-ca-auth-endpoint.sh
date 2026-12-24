@@ -2,13 +2,13 @@
 
 TARGET_HOST=${1:-media.johnson.int}
 TARGET_PORT=${2:-5000}
-#CONTEXT_PATH=${3:-"v2/"}
-CONTEXT_PATH=${3:-"v2/_catalog"}
+#CONTEXT_PATH="${3:-v2/}"
+CONTEXT_PATH="${3:-v2/_catalog}"
 
 ENDPOINT=${TARGET_HOST}:${TARGET_PORT}
 
-USERNAME=${4:-"testuser"}
-PASSWORD=${5:-"testpassword"}
+USERNAME="${4:-testuser}"
+PASSWORD="${5:-testpassword}"
 
 CREDS=${USERNAME}:${PASSWORD}
 # shellcheck disable=SC2034

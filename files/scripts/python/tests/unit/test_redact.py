@@ -1,8 +1,12 @@
+import pytest
 import yaml
 
 from redact_key_values import (
     DEFAULT_REDACT_KEYS,
+    main,
+    parse_args,
     process_env_ini,
+    process_ldif,
     process_yaml,
 )
 
@@ -33,6 +37,57 @@ auth:
   settings:
     secret_key: "nested_secret_val"
 """
+
+SAMPLE_LDIF = """# LDAP account
+dn: cn=search,dc=example,dc=com
+userPassword: {ssha}sample-secret
+cn: search
+description: LDAP read only user
+"""
+
+
+class TestCli:
+    def test_version_option(self, monkeypatch, capsys):
+        monkeypatch.setattr("sys.argv", ["redact_key_values.py", "--version"])
+
+        with pytest.raises(SystemExit) as exc_info:
+            parse_args()
+
+        assert exc_info.value.code == 0
+        assert (
+            "redact_key_values.py 2026.12.22 (22 December 2026)"
+            in capsys.readouterr().out
+        )
+
+    def test_debug_logging_keeps_redacted_content_on_stdout(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        source_file = tmp_path / "credentials.env"
+        source_file.write_text("API_KEY=secret-value\n", encoding="utf-8")
+        monkeypatch.setattr(
+            "sys.argv", ["redact_key_values.py", "-L", "DEBUG", str(source_file)]
+        )
+
+        main()
+
+        captured = capsys.readouterr()
+        assert "API_KEY=<redacted>" in captured.out
+        assert "secret-value" not in captured.out
+        assert "DEBUG: Started redaction run" in captured.err
+
+    def test_missing_source_is_reported_by_logger(self, tmp_path, monkeypatch, capsys):
+        source_file = tmp_path / "missing.env"
+        monkeypatch.setattr("sys.argv", ["redact_key_values.py", str(source_file)])
+
+        with pytest.raises(SystemExit) as exc_info:
+            main()
+
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        assert "ERROR: Source file" in captured.err
+        assert str(source_file) in captured.err
+        assert captured.out == ""
+
 
 # ---------------------------------------------------------------------------
 # 1. Tests for INI / Shell Variable Assignments
@@ -129,7 +184,52 @@ class TestEnvIniProcessing:
 
 
 # ---------------------------------------------------------------------------
-# 2. Tests for YAML Content
+# 2. Tests for LDIF Content
+# ---------------------------------------------------------------------------
+
+
+class TestLdifProcessing:
+    def test_redacts_sensitive_attributes_and_preserves_other_content(self):
+        result = process_ldif(
+            content=SAMPLE_LDIF,
+            keys=DEFAULT_REDACT_KEYS,
+            match_type="boundary",
+            case_sensitive=False,
+            peek_count=0,
+        )
+
+        assert "userPassword: <redacted>" in result
+        assert "sample-secret" not in result
+        assert "cn: search" in result
+        assert "description: LDAP read only user" in result
+        assert "# LDAP account" in result
+
+    def test_redacts_base64_encoded_attribute_values(self):
+        result = process_ldif(
+            content="userPassword:: c2FtcGxlLXNlY3JldA==\n",
+            keys=DEFAULT_REDACT_KEYS,
+            match_type="boundary",
+            case_sensitive=False,
+            peek_count=0,
+        )
+
+        assert result == "userPassword:: <redacted>\n"
+        assert "c2FtcGxlLXNlY3JldA==" not in result
+
+    def test_main_auto_detects_ldif_files(self, tmp_path, monkeypatch, capsys):
+        source_file = tmp_path / "credentials.ldif"
+        source_file.write_text(SAMPLE_LDIF, encoding="utf-8")
+        monkeypatch.setattr("sys.argv", ["redact_key_values.py", str(source_file)])
+
+        main()
+
+        output = capsys.readouterr().out
+        assert "userPassword: <redacted>" in output
+        assert "sample-secret" not in output
+
+
+# ---------------------------------------------------------------------------
+# 3. Tests for YAML Content
 # ---------------------------------------------------------------------------
 
 

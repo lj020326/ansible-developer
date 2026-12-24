@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
 """
-Utility to redact sensitive key values from INI/Shell scripts and YAML files.
+Utility to redact sensitive key values from INI/Shell scripts, YAML, and LDIF files.
 Supports single-line and multiline shell/INI variable assignments.
 """
 
 import argparse
+import logging
+import os
 import re
 import sys
 from pathlib import Path
-from typing import List, Optional
+
+# Script metadata matching template structure
+__scriptName__ = os.path.basename(sys.argv[0])
+__version__ = '2026.12.22'
+__updated__ = '22 December 2026'
+
+log = logging.getLogger(__scriptName__)
 
 # Default patterns to trigger redaction
 DEFAULT_REDACT_KEYS = [
@@ -24,11 +32,27 @@ DEFAULT_REDACT_KEYS = [
 FORMAT_AUTO = "auto"
 FORMAT_ENV_INI = "ini"
 FORMAT_YAML = "yaml"
+FORMAT_LDIF = "ldif"
+
+
+def setup_logging(loglevel_str="INFO"):
+    """Sets up the script logger and applies the requested logging level."""
+    loglevel = getattr(logging, loglevel_str.upper(), logging.INFO)
+    log.setLevel(loglevel)
+
+    if not log.handlers:
+        handler = logging.StreamHandler()
+        formatter = logging.Formatter("%(levelname)s: %(message)s")
+        handler.setFormatter(formatter)
+        log.addHandler(handler)
+    else:
+        log.handlers[0].setLevel(loglevel)
+        log.handlers[0].stream = sys.stderr
 
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Redact sensitive fields from config/shell/yaml files.",
+        description="Redact sensitive fields from config/shell/yaml/ldif files.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -38,6 +62,8 @@ Examples:
   %(prog)s -m exact -w input.env
   %(prog)s -m boundary -p 2 -w credentials.ini
   %(prog)s --match-type boundary --case-sensitive -w input.yml output.yml
+  %(prog)s -L DEBUG config.yaml
+  %(prog)s --version
         """,
     )
 
@@ -83,9 +109,22 @@ Examples:
     parser.add_argument(
         "-f",
         "--format",
-        choices=[FORMAT_AUTO, FORMAT_ENV_INI, FORMAT_YAML],
+        choices=[FORMAT_AUTO, FORMAT_ENV_INI, FORMAT_YAML, FORMAT_LDIF],
         default=FORMAT_AUTO,
         help="Force file parsing format (default: auto-detect by extension).",
+    )
+    parser.add_argument(
+        "-v",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__} ({__updated__})",
+    )
+    parser.add_argument(
+        "-L",
+        "--loglevel",
+        choices=["DEBUG", "INFO", "WARN", "ERROR"],
+        default="INFO",
+        help="Set log level (default: INFO)",
     )
 
     return parser.parse_args()
@@ -108,14 +147,14 @@ def redact_value(val: str, peek_count: int) -> str:
 
 
 def build_key_regex(
-    keys: List[str], match_type: Optional[str], case_sensitive: bool
+    keys: list[str], match_type: str | None, case_sensitive: bool
 ) -> re.Pattern:
     """
     Compiles a multiline-aware regex pattern that captures single or multi-line assignments.
 
     match_type choices:
       - 'exact': Matches exact key name (e.g. 'key').
-      - 'boundary': Matches keys delimited by word boundaries/underscores/dashes (e.g. 'API_KEY', 'SECRET_PWD').
+      - 'boundary': Matches keys delimited by word boundaries, underscores, dashes, or camel case (e.g. 'API_KEY', 'userPassword').
       - 'substring': Unrestricted substring match (e.g. 'KEYCLOAK_USER').
     """
     flags = re.MULTILINE if case_sensitive else (re.MULTILINE | re.IGNORECASE)
@@ -148,8 +187,8 @@ def build_key_regex(
 
 def process_env_ini(
     content: str,
-    keys: List[str],
-    match_type: Optional[str],
+    keys: list[str],
+    match_type: str | None,
     case_sensitive: bool,
     peek_count: int,
 ) -> str:
@@ -212,17 +251,79 @@ def process_env_ini(
     return regex.sub(_replace_match, content)
 
 
+def process_ldif(
+    content: str,
+    keys: list[str],
+    match_type: str | None,
+    case_sensitive: bool,
+    peek_count: int,
+) -> str:
+    """Redacts sensitive attribute values in LDIF records."""
+    attribute_regex = re.compile(
+        r"^(?P<prefix>[ \t]*)(?P<key>[^:\s]+)(?P<separator>::|:<|:)"
+        r"(?P<value_prefix>[ \t]*)(?P<value>.*)$"
+    )
+    redacted_lines = []
+    redact_continuations = False
+
+    for line in content.splitlines(keepends=True):
+        if line.endswith("\r\n"):
+            line_content, line_ending = line[:-2], "\r\n"
+        elif line.endswith(("\n", "\r")):
+            line_content, line_ending = line[:-1], line[-1:]
+        else:
+            line_content, line_ending = line, ""
+
+        if line_content.startswith((" ", "\t")):
+            if redact_continuations and line_content.strip():
+                continuation_prefix = line_content[
+                    : len(line_content) - len(line_content.lstrip())
+                ]
+                continuation_value = line_content[len(continuation_prefix):]
+                line_content = (
+                    continuation_prefix + redact_value(continuation_value, peek_count)
+                )
+            redacted_lines.append(line_content + line_ending)
+            continue
+
+        redact_continuations = False
+        match = attribute_regex.match(line_content)
+        if match and matches_key(
+            match.group("key").split(";", 1)[0], keys, match_type, case_sensitive
+        ):
+            value = match.group("value")
+            if value.strip():
+                line_content = (
+                    match.group("prefix")
+                    + match.group("key")
+                    + match.group("separator")
+                    + match.group("value_prefix")
+                    + redact_value(value, peek_count)
+                )
+            redact_continuations = True
+
+        redacted_lines.append(line_content + line_ending)
+
+    return "".join(redacted_lines)
+
+
 def matches_key(
-    key_name: str, keys: List[str], match_type: Optional[str], case_sensitive: bool
+    key_name: str, keys: list[str], match_type: str | None, case_sensitive: bool
 ) -> bool:
     """Helper to evaluate key names for YAML dictionary traversal based on match_type."""
     if not case_sensitive:
-        key_name = key_name.lower()
         keys = [k.lower() for k in keys]
 
     if match_type == "exact":
+        if not case_sensitive:
+            key_name = key_name.lower()
         return key_name in keys
     elif match_type == "boundary":
+        key_name = re.sub(
+            r"(?<=[A-Z])(?=[A-Z][a-z])|(?<=[a-z0-9])(?=[A-Z])", "_", key_name
+        )
+        if not case_sensitive:
+            key_name = key_name.lower()
         for k in keys:
             pattern = r"(?:^|[_\b.-]|\b)" + re.escape(k) + r"(?:[_\b.-]|\b|$)"
             if re.search(pattern, key_name):
@@ -230,6 +331,8 @@ def matches_key(
         return False
     elif match_type == "substring":
         # Substring search
+        if not case_sensitive:
+            key_name = key_name.lower()
         return any(k in key_name for k in keys)
     else:
         raise ValueError(f"Got an invalid match_type ({match_type}).")
@@ -237,8 +340,8 @@ def matches_key(
 
 def process_yaml(
     content: str,
-    keys: List[str],
-    match_type: Optional[str],
+    keys: list[str],
+    match_type: str | None,
     case_sensitive: bool,
     peek_count: int,
 ) -> str:
@@ -266,14 +369,14 @@ def process_yaml(
         if parsed is not None:
             _walk_and_redact(parsed)
             return yaml.dump(parsed, sort_keys=False, default_flow_style=False)
-    except Exception:
+    except yaml.YAMLError:
         # Fallback to line regex if YAML parsing fails (e.g., template tokens present)
         pass
 
     return process_env_ini(content, keys, match_type, case_sensitive, peek_count)
 
 
-def determine_target_path(source_path: Path, output_arg: Optional[Path]) -> Path:
+def determine_target_path(source_path: Path, output_arg: Path | None) -> Path:
     if output_arg:
         return output_arg
 
@@ -288,12 +391,11 @@ def determine_target_path(source_path: Path, output_arg: Optional[Path]) -> Path
 
 def main():
     args = parse_args()
+    setup_logging(args.loglevel)
+    log.debug("Started redaction run")
 
     if not args.source_file.is_file():
-        print(
-            f"Error: Source file '{args.source_file}' missing or not found.",
-            file=sys.stderr,
-        )
+        log.error("Source file '%s' missing or not found.", args.source_file)
         sys.exit(1)
 
     # Detect format
@@ -302,18 +404,29 @@ def main():
         ext = args.source_file.suffix.lower()
         if ext in [".yaml", ".yml"]:
             fmt = FORMAT_YAML
+        elif ext == ".ldif":
+            fmt = FORMAT_LDIF
         else:
             fmt = FORMAT_ENV_INI
+    log.debug("Detected input format: %s", fmt)
 
     try:
         content = args.source_file.read_text(encoding="utf-8")
-    except Exception as e:
-        print(f"Error reading source file: {e}", file=sys.stderr)
+    except (OSError, UnicodeError) as e:
+        log.error("Error reading source file: %s", e)
         sys.exit(1)
 
     # Process content
     if fmt == FORMAT_YAML:
         redacted_content = process_yaml(
+            content,
+            DEFAULT_REDACT_KEYS,
+            args.match_type,
+            args.case_sensitive,
+            args.peek,
+        )
+    elif fmt == FORMAT_LDIF:
+        redacted_content = process_ldif(
             content,
             DEFAULT_REDACT_KEYS,
             args.match_type,
@@ -333,16 +446,19 @@ def main():
     print("--- REDACTED CONTENT START ---")
     print(redacted_content)
     print("--- REDACTED CONTENT END ---")
+    log.info("Redaction completed using %s format.", fmt)
 
     # Write output if requested
     if args.write:
         target_path = determine_target_path(args.source_file, args.output_file)
         try:
             target_path.write_text(redacted_content, encoding="utf-8")
-            print(f"\nSuccess! Redacted file saved to: {target_path}")
-        except Exception as e:
-            print(f"\nError writing to file '{target_path}': {e}", file=sys.stderr)
+            log.info("Redacted file saved to: %s", target_path)
+        except (OSError, UnicodeError) as e:
+            log.error("Error writing to file '%s': %s", target_path, e)
             sys.exit(1)
+
+    log.debug("Finished redaction run successfully")
 
 
 if __name__ == "__main__":

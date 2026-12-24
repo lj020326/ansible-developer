@@ -3,8 +3,8 @@
 This repository employs a multi-layered testing strategy, ranging from static analysis (linting) to dynamic infrastructure testing via Molecule.
 
 ## Table of Contents
-
 - [Running PyTest Tests](#running-pytest-tests)
+- [Testing `sync-records-bidirectional.py`](#testing-sync-records-bidirectionalpy)
 - [Testing `fix_shellchecks.py`](#testing-fix_shellcheckspy)
 - [Pre-commit hooks](#pre-commit-hooks)
 
@@ -25,6 +25,7 @@ Or target a specific module:
 pytest tests/unit/
 pytest tests/unit/test_redact.py
 pytest tests/unit/test_fix_shellchecks.py
+pytest tests/unit/test_sync_records_bidirectional.py
 pytest tests/unit/test_fix_shellchecks.py::TestApplyEdits::test_apply_multiple_edits_on_same_line_preserves_offsets -v
 pytest tests/unit/ 2>&1 | tee pytest-unit.log
 ```
@@ -38,6 +39,16 @@ To view live debug output in pytest, pass the `-s` flag (disable stdout capturin
 
 ```shell
 pytest -s --log-cli-level=DEBUG -v tests/unit/ 2>&1 | tee pytest-unit.log
+```
+
+---
+
+## Testing `sync-records-bidirectional.py`
+
+The unit test suite in `tests/unit/test_sync_records_bidirectional.py` validates configuration defaults and required fields, ignore-pattern matching, hash-cache reuse and forced rehashing, directory scanning, bidirectional file copies, protected remote paths, hash database persistence, and dry-run behavior. Sync tests use temporary directories and mock notifications, so they do not mount a share or send external notifications.
+
+```bash
+pytest -v tests/unit/test_sync_records_bidirectional.py
 ```
 
 ---

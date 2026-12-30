@@ -20,18 +20,18 @@ import random
 import re
 import secrets
 import string
-import sys
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
 from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.scalarstring import (
-    LiteralScalarString,
     DoubleQuotedScalarString,
-    SingleQuotedScalarString,
+    LiteralScalarString,
     PlainScalarString,
+    SingleQuotedScalarString,
 )
 
 # ---------------------------------------------------------------------------
@@ -49,19 +49,12 @@ log = logging.getLogger(__scriptName__)
 PASSWORD_MIN_LENGTH = 22
 PASSWORD_MAX_LENGTH = 32
 
-PASSWORD_KEY_PATTERNS = {
-    "password", "passwd", "pwd", "secret", "oauth"
-}
+PASSWORD_KEY_PATTERNS = {"password", "passwd", "pwd", "secret", "oauth"}
 
-EMAIL_RE = re.compile(
-    r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
-)
+EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}")
 
 # Any Jinja2 expression or statement: {{ ... }} or {% ... %}
-JINJA_RE = re.compile(
-    r"(\{\{.*?\}\}|\{%.*?%\})",
-    re.DOTALL
-)
+JINJA_RE = re.compile(r"(\{\{.*?\}\}|\{%.*?%\})", re.DOTALL)
 
 # List of application/service identifiers to exclude
 EXCLUDED_APPS = [
@@ -105,39 +98,100 @@ EXCLUDED_APPS = [
 ]
 
 # Key patterns whose entire key-value pair should be excluded/dropped from the final output
-EXCLUDED_KEY_PATTERNS = {
-    rf"vault__({'|'.join(EXCLUDED_APPS)})_.*"
-}
+EXCLUDED_KEY_PATTERNS = {rf"vault__({'|'.join(EXCLUDED_APPS)})_.*"}
 
 # Pre-compile exclusion patterns for performance and regex matching
-COMPILED_EXCLUDED_PATTERNS = [
-    re.compile(pattern) for pattern in EXCLUDED_KEY_PATTERNS
-]
+COMPILED_EXCLUDED_PATTERNS = [re.compile(pattern) for pattern in EXCLUDED_KEY_PATTERNS]
 
 PRESERVED_SPECIAL_CHARS = {"@", "-", ".", ",", "=", "/", "$", ":", "+", "{", "}"}
 
 # Short values / booleans that should be left completely untouched
 PRESERVE_TOKENS = {
-    "yes", "no", "true", "false", "on", "off",
-    "enable", "disable", "enabled", "disabled",
-    "present", "absent", "smtp", "udp", "tcp",
-    "free", "org", "com", "local",
-    "bearer", "basic", "secure", "news",
-    "465", "443", "8080",
-    "0.0.0.0", "::/0", "/16", "/0", "S-1-5-21",
-    "reader", "interface", "peer",
-    "git", "gitea", "gitadmin",
-    "keycloak", "pfsense", "vsphere",
-    "vault", "ollama", "llm", "vllm", "llama",
-    "gb10", "rtx", "gpu",
-    "gpu01", "gpu02", "control01", "control02",
-    "user", "users", "domain", "apps", "googleusercontent",
-    "gmail", "bitbucket", "nordvpn", "datacenter",
-    "zoho", "xsusenet", "thecubenet", "example",
-    "ansible", "ansibledomain", "ansible-vm-provisioner",
-    "pulp", "galaxy", "vcsa1", "vcsa2", "domainp1s1",
-    "root", "admin", "admins", "administrator", "media", "osbuild",
-    "dev", "test", "password", "ed25519", "rsa", "s."
+    "yes",
+    "no",
+    "true",
+    "false",
+    "on",
+    "off",
+    "enable",
+    "disable",
+    "enabled",
+    "disabled",
+    "present",
+    "absent",
+    "smtp",
+    "udp",
+    "tcp",
+    "free",
+    "org",
+    "com",
+    "local",
+    "bearer",
+    "basic",
+    "secure",
+    "news",
+    "465",
+    "443",
+    "8080",
+    "0.0.0.0",
+    "::/0",
+    "/16",
+    "/0",
+    "S-1-5-21",
+    "reader",
+    "interface",
+    "peer",
+    "git",
+    "gitea",
+    "gitadmin",
+    "keycloak",
+    "pfsense",
+    "vsphere",
+    "vault",
+    "ollama",
+    "llm",
+    "vllm",
+    "llama",
+    "gb10",
+    "rtx",
+    "gpu",
+    "gpu01",
+    "gpu02",
+    "control01",
+    "control02",
+    "user",
+    "users",
+    "domain",
+    "apps",
+    "googleusercontent",
+    "gmail",
+    "bitbucket",
+    "nordvpn",
+    "datacenter",
+    "zoho",
+    "xsusenet",
+    "thecubenet",
+    "example",
+    "ansible",
+    "ansibledomain",
+    "ansible-vm-provisioner",
+    "pulp",
+    "galaxy",
+    "vcsa1",
+    "vcsa2",
+    "domainp1s1",
+    "root",
+    "admin",
+    "admins",
+    "administrator",
+    "media",
+    "osbuild",
+    "dev",
+    "test",
+    "password",
+    "ed25519",
+    "rsa",
+    "s.",
 }
 
 # ---------------------------------------------------------------------------
@@ -171,9 +225,7 @@ PRESERVED_PREFIX_PATTERNS = [
     r"^(tk_)",
 ]
 
-PRESERVED_PREFIX_RE = re.compile(
-    "|".join(f"(?:{p})" for p in PRESERVED_PREFIX_PATTERNS)
-)
+PRESERVED_PREFIX_RE = re.compile("|".join(f"(?:{p})" for p in PRESERVED_PREFIX_PATTERNS))
 
 # ---------------------------------------------------------------------------
 # Domain mapping & anonymization
@@ -188,8 +240,7 @@ DOMAIN_MAP = {
 ALL_TARGET_DOMAINS = set(DOMAIN_MAP.values()) | {"example.int", "example.com"}
 
 TARGET_DOMAIN_RE = re.compile(
-    r"\b(" + "|".join(re.escape(d) for d in sorted(ALL_TARGET_DOMAINS, key=len, reverse=True)) + r")\b",
-    re.IGNORECASE
+    r"\b(" + "|".join(re.escape(d) for d in sorted(ALL_TARGET_DOMAINS, key=len, reverse=True)) + r")\b", re.IGNORECASE
 )
 
 # LDAP Keys whose values, keys, or entire subtrees should be skipped from scrambling / translation
@@ -227,7 +278,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Potter",
         "display_name": "Harry Potter",
         "initials": "HP",
-        "mail": "harry.potter@example.int"
+        "mail": "harry.potter@example.int",
     },
     {
         "username": "hermione",
@@ -236,7 +287,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Granger",
         "display_name": "Hermione Granger",
         "initials": "HG",
-        "mail": "hermione.granger@example.int"
+        "mail": "hermione.granger@example.int",
     },
     {
         "username": "ron",
@@ -245,7 +296,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Weasley",
         "display_name": "Ron Weasley",
         "initials": "RW",
-        "mail": "ron.weasley@example.int"
+        "mail": "ron.weasley@example.int",
     },
     {
         "username": "frodo",
@@ -254,7 +305,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Baggins",
         "display_name": "Frodo Baggins",
         "initials": "FB",
-        "mail": "frodo.baggins@example.int"
+        "mail": "frodo.baggins@example.int",
     },
     {
         "username": "aragorn",
@@ -263,7 +314,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Elessar",
         "display_name": "Aragorn Elessar",
         "initials": "AE",
-        "mail": "aragorn.elessar@example.int"
+        "mail": "aragorn.elessar@example.int",
     },
     {
         "username": "legolas",
@@ -272,7 +323,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Greenleaf",
         "display_name": "Legolas Greenleaf",
         "initials": "LG",
-        "mail": "legolas.greenleaf@example.int"
+        "mail": "legolas.greenleaf@example.int",
     },
     {
         "username": "luke",
@@ -281,7 +332,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Skywalker",
         "display_name": "Luke Skywalker",
         "initials": "LS",
-        "mail": "luke.skywalker@example.int"
+        "mail": "luke.skywalker@example.int",
     },
     {
         "username": "leia",
@@ -290,7 +341,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Organa",
         "display_name": "Leia Organa",
         "initials": "LO",
-        "mail": "leia.organa@example.int"
+        "mail": "leia.organa@example.int",
     },
     {
         "username": "han",
@@ -299,7 +350,7 @@ LDAP_USER_INFO_POOL = [
         "sn": "Solo",
         "display_name": "Han Solo",
         "initials": "HS",
-        "mail": "han.solo@example.int"
+        "mail": "han.solo@example.int",
     },
     {
         "username": "obiwan",
@@ -308,8 +359,8 @@ LDAP_USER_INFO_POOL = [
         "sn": "Kenobi",
         "display_name": "Obi-Wan Kenobi",
         "initials": "OK",
-        "mail": "obiwan.kenobi@example.int"
-    }
+        "mail": "obiwan.kenobi@example.int",
+    },
 ]
 
 # Extended mapping structure: original_username -> profile dict
@@ -318,6 +369,7 @@ LDAP_USER_PROFILE_MAP: dict[str, dict[str, str]] = {}
 
 class VaultString(str):
     """Custom string subclass to preserve !vault block scalar formatting during YAML dump."""
+
     pass
 
 
@@ -339,8 +391,8 @@ def setup_logging(loglevel_str: str = "INFO") -> None:
 # Optional Ansible Vault support (lint-friendly)
 # ---------------------------------------------------------------------------
 try:
-    from ansible.parsing.vault import VaultLib, VaultSecret
     from ansible.constants import DEFAULT_VAULT_ID_MATCH
+    from ansible.parsing.vault import VaultLib, VaultSecret
 
     HAS_ANSIBLE = True
 except ImportError:
@@ -362,7 +414,7 @@ def load_vault_password(password_file: str | None) -> bytes | None:
 
     for p in candidates:
         if p and p.is_file():
-            log.debug(f"Using vault password file: {p}")
+            log.debug('Using vault password file: %s', p)
             return p.read_text().strip().encode()
     return None
 
@@ -380,8 +432,8 @@ def decrypt_with_cli(path: Path, password_file: str | None) -> str:
     if password_file:
         cmd.extend(["--vault-password-file", password_file])
 
-    log.debug(f"Running: {' '.join(cmd)}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    log.debug('Running: %s', ' '.join(cmd))
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "ansible-vault view failed")
     return result.stdout
@@ -391,7 +443,7 @@ def anonymize_domains(text: str) -> str:
     """Replace known sensitive domains using DOMAIN_MAP."""
     sensitive_re = re.compile(
         r"\b(" + "|".join(re.escape(d) for d in sorted(DOMAIN_MAP.keys(), key=len, reverse=True)) + r")\b",
-        re.IGNORECASE
+        re.IGNORECASE,
     )
 
     def _replace(match: re.Match) -> str:
@@ -459,10 +511,12 @@ def generate_strong_password() -> str:
     # Ensure at least a few symbols and numbers are present
     while True:
         pwd = "".join(secrets.choice(alphabet) for _ in range(length))
-        if (any(c.islower() for c in pwd) and
-            any(c.isupper() for c in pwd) and
-            any(c.isdigit() for c in pwd) and
-            any(c in "!@#$%^&*-_=+" for c in pwd)):
+        if (
+            any(c.islower() for c in pwd)
+            and any(c.isupper() for c in pwd)
+            and any(c.isdigit() for c in pwd)
+            and any(c in "!@#$%^&*-_=+" for c in pwd)
+        ):
             return pwd
 
 
@@ -511,29 +565,28 @@ def build_user_mapping(data: Any) -> None:
                     "sn": "Admin" if username == "admin" else "User",
                     "display_name": username.capitalize(),
                     "initials": username[:2].upper(),
-                    "mail": f"{username}@example.int"
+                    "mail": f"{username}@example.int",
                 }
                 LDAP_USER_PROFILE_MAP[username] = profile
                 LDAP_USER_MAPPING[username] = username
+            elif pool:
+                profile = pool.pop(0)
+                fake_user = profile["username"]
+                LDAP_USER_PROFILE_MAP[username] = profile
+                LDAP_USER_MAPPING[username] = fake_user
             else:
-                if pool:
-                    profile = pool.pop(0)
-                    fake_user = profile["username"]
-                    LDAP_USER_PROFILE_MAP[username] = profile
-                    LDAP_USER_MAPPING[username] = fake_user
-                else:
-                    fake_user = f"user_{len(LDAP_USER_MAPPING)}"
-                    profile = {
-                        "username": fake_user,
-                        "cn": f"User {fake_user}",
-                        "given_name": "User",
-                        "sn": fake_user,
-                        "display_name": f"User {fake_user}",
-                        "initials": "U",
-                        "mail": f"{fake_user}@example.int"
-                    }
-                    LDAP_USER_PROFILE_MAP[username] = profile
-                    LDAP_USER_MAPPING[username] = fake_user
+                fake_user = f"user_{len(LDAP_USER_MAPPING)}"
+                profile = {
+                    "username": fake_user,
+                    "cn": f"User {fake_user}",
+                    "given_name": "User",
+                    "sn": fake_user,
+                    "display_name": f"User {fake_user}",
+                    "initials": "U",
+                    "mail": f"{fake_user}@example.int",
+                }
+                LDAP_USER_PROFILE_MAP[username] = profile
+                LDAP_USER_MAPPING[username] = fake_user
 
 
 def scramble_char(c: str) -> str:
@@ -564,14 +617,14 @@ def scramble_chars(text: str) -> str:
     combined_re = re.compile(
         r"(__TARGET_DOMAIN_\d+__)|"
         r"(\b(?:" + "|".join(re.escape(t) for t in sorted(PRESERVE_TOKENS, key=len, reverse=True)) + r")\b)",
-        re.IGNORECASE
+        re.IGNORECASE,
     )
 
     # Protect placeholders so they survive scrambling
     parts = []
     last_end = 0
     for match in combined_re.finditer(text):
-        before = text[last_end:match.start()]
+        before = text[last_end : match.start()]
         if before:
             parts.append("".join(scramble_char(c) for c in before))
         # keep the matched token / placeholder exactly
@@ -641,11 +694,15 @@ def scramble_string(value: str) -> str:
 
             # Preserve PEM / OpenVPN headers/footers and INI-style section headers like [Interface]
             if (
-                (stripped.startswith("-----BEGIN ") and
-                 ("PRIVATE KEY-----" in stripped or "OpenVPN Static key" in stripped)) or
-                (stripped.startswith("-----END ") and
-                 ("PRIVATE KEY-----" in stripped or "OpenVPN Static key" in stripped)) or
-                (stripped.startswith("[") and stripped.endswith("]"))
+                (
+                    stripped.startswith("-----BEGIN ")
+                    and ("PRIVATE KEY-----" in stripped or "OpenVPN Static key" in stripped)
+                )
+                or (
+                    stripped.startswith("-----END ")
+                    and ("PRIVATE KEY-----" in stripped or "OpenVPN Static key" in stripped)
+                )
+                or (stripped.startswith("[") and stripped.endswith("]"))
             ):
                 result_lines.append(content + nl)
                 continue
@@ -678,7 +735,7 @@ def scramble_string(value: str) -> str:
     m = PRESERVED_PREFIX_RE.match(value)
     if m:
         prefix = next(g for g in m.groups() if g is not None)
-        rest = value[len(prefix):]
+        rest = value[len(prefix) :]
         return _finish(prefix + scramble_string(rest))
 
     # 2. Protect Jinja2 expressions
@@ -746,11 +803,7 @@ def scramble_string(value: str) -> str:
 
 
 def is_excluded(skip_exclusions: bool, k: Any) -> bool:
-    return (
-        not skip_exclusions
-        and isinstance(k, str)
-        and any(p.fullmatch(k) for p in COMPILED_EXCLUDED_PATTERNS)
-    )
+    return not skip_exclusions and isinstance(k, str) and any(p.fullmatch(k) for p in COMPILED_EXCLUDED_PATTERNS)
 
 
 def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions: bool = False) -> Any:
@@ -776,9 +829,7 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
             # Skip/exclude keys matching any pattern in EXCLUDED_KEY_PATTERNS
             # (unless --no-exclude was supplied)
             if is_excluded(skip_exclusions, original_key):
-                log.debug(
-                    f"Excluding key '{original_key}' from scrambled output due to exclusion pattern."
-                )
+                log.debug("Excluding key '%s' from scrambled output due to exclusion pattern.", original_key)
                 continue
 
             # From here on the key is being kept
@@ -789,12 +840,7 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
                 # (e.g. "# ansible host credentials" before vault__ansible_host_credentials).
                 # If leading keys were excluded, the start comment belonged to them
                 # and must be dropped.
-                if (
-                    idx == 0
-                    and hasattr(obj, "ca")
-                    and obj.ca is not None
-                    and obj.ca.comment
-                ):
+                if idx == 0 and hasattr(obj, "ca") and obj.ca is not None and obj.ca.comment:
                     new_map.ca.comment = obj.ca.comment
 
             new_key = key
@@ -806,9 +852,10 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
 
             if new_key in seen_keys and seen_keys[new_key] != original_key:
                 log.warning(
-                    "Key collision after domain anonymization/user mapping: "
-                    f"'{seen_keys[new_key]}' and '{original_key}' "
-                    f"both became '{new_key}'"
+                    "Key collision after domain anonymization/user mapping: '%s' and '%s' both became '%s'",
+                    seen_keys[new_key],
+                    original_key,
+                    new_key,
                 )
             seen_keys[new_key] = original_key
 
@@ -821,13 +868,10 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
             if idx + 1 < len(keys_to_process):
                 next_is_excluded = is_excluded(skip_exclusions, keys_to_process[idx + 1])
 
-            def _transfer_ca(src_key: Any, dst_key: Any, value: Any = None) -> None:
-                if (
-                    hasattr(obj, "ca")
-                    and obj.ca is not None
-                    and hasattr(obj.ca, "items")
-                    and src_key in obj.ca.items
-                ):
+            def _transfer_ca(
+                src_key: Any, dst_key: Any, value: Any = None, next_is_excluded: bool = next_is_excluded
+            ) -> None:
+                if hasattr(obj, "ca") and obj.ca is not None and hasattr(obj.ca, "items") and src_key in obj.ca.items:
                     artifact = list(obj.ca.items[src_key])  # shallow copy of the 4-slot list
                     if next_is_excluded and len(artifact) > 2:
                         # Drop the post-comment that introduced the following excluded section
@@ -838,7 +882,12 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
                 # also clear trailing comments on the nested map (end comments and
                 # post-comment of its last child).  Section headers that follow a
                 # complex value are often attached there.
-                if next_is_excluded and isinstance(value, CommentedMap) and hasattr(value, "ca") and value.ca is not None:
+                if (
+                    next_is_excluded
+                    and isinstance(value, CommentedMap)
+                    and hasattr(value, "ca")
+                    and value.ca is not None
+                ):
                     value.ca.end = None
                     value.ca.comment = None
                     if value.ca.items:
@@ -850,9 +899,7 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
                             value.ca.items[last_child] = child_art
 
             # Check if we are directly inside a user block within vault__ldap_domain_user_map
-            if original_key in LDAP_USER_PROFILE_MAP and path.endswith(
-                "vault__ldap_domain_user_map"
-            ):
+            if original_key in LDAP_USER_PROFILE_MAP and path.endswith("vault__ldap_domain_user_map"):
                 profile = LDAP_USER_PROFILE_MAP[original_key]
                 # Override child map attributes cleanly with profile values
                 sub_map = obj[original_key]
@@ -917,9 +964,7 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
 
     if isinstance(obj, CommentedSeq):
         for i, item in enumerate(obj):
-            obj[i] = scramble_value(
-                item, path=f"{path}[{i}]", key_name=key_name, skip_exclusions=skip_exclusions
-            )
+            obj[i] = scramble_value(item, path=f"{path}[{i}]", key_name=key_name, skip_exclusions=skip_exclusions)
         return obj
 
     if isinstance(
@@ -956,11 +1001,7 @@ def scramble_value(obj: Any, path: str = "", key_name: str = "", skip_exclusions
                 scrambled = generate_strong_password()
             else:
                 scrambled = scramble_string(val_str)
-        elif (
-            key_name.lower() in SKIP_LDAP_KEYS
-            or key_name.lower() in ("cn", "ou")
-            or key_name.lower().endswith("_ou")
-        ):
+        elif key_name.lower() in SKIP_LDAP_KEYS or key_name.lower() in ("cn", "ou") or key_name.lower().endswith("_ou"):
             # Preserve LDAP structural/class names and paths verbatim
             scrambled = val_str
         else:
@@ -1007,19 +1048,12 @@ def scramble_vault_file_data(obj: Any, skip_exclusions: bool = False) -> Any:
                 if idx == 0 and hasattr(obj, "ca") and obj.ca is not None and obj.ca.comment:
                     new_map.ca.comment = obj.ca.comment
 
-            next_is_excluded = (
-                idx + 1 < len(keys_to_process) and is_excluded(skip_exclusions, keys_to_process[idx + 1])
-            )
+            next_is_excluded = idx + 1 < len(keys_to_process) and is_excluded(skip_exclusions, keys_to_process[idx + 1])
 
             val = scramble_vault_file_data(obj[key], skip_exclusions=skip_exclusions)
             new_map[key] = val
 
-            if (
-                hasattr(obj, "ca")
-                and obj.ca is not None
-                and hasattr(obj.ca, "items")
-                and key in obj.ca.items
-            ):
+            if hasattr(obj, "ca") and obj.ca is not None and hasattr(obj.ca, "items") and key in obj.ca.items:
                 artifact = list(obj.ca.items[key])
                 if next_is_excluded and len(artifact) > 2:
                     artifact[2] = None
@@ -1128,10 +1162,7 @@ def _looks_like_section_header(block: list[str]) -> bool:
         return False
     has_decorative = any(_is_decorative(ln) for ln in content_lines)
     has_title = any(_is_title_line(ln) for ln in content_lines)
-    has_other = any(
-        not _is_decorative(ln) and not _is_title_line(ln)
-        for ln in content_lines
-    )
+    has_other = any(not _is_decorative(ln) and not _is_title_line(ln) for ln in content_lines)
     if has_decorative:
         return True
     if has_title and not has_other:
@@ -1250,12 +1281,14 @@ Examples of use:
     )
 
     parser.add_argument(
-        "-v", "--version",
+        "-v",
+        "--version",
         action="version",
         version=f"%(prog)s {__version__} ({__updated__})",
     )
     parser.add_argument(
-        "-L", "--loglevel",
+        "-L",
+        "--loglevel",
         choices=["DEBUG", "INFO", "WARN", "ERROR"],
         default="INFO",
         help="Set log level (default: INFO)",
@@ -1297,8 +1330,7 @@ Examples of use:
         "--no-exclude",
         action="store_true",
         help=(
-            "Do not drop keys matching EXCLUDED_KEY_PATTERNS / COMPILED_EXCLUDED_PATTERNS; "
-            "scramble all keys instead"
+            "Do not drop keys matching EXCLUDED_KEY_PATTERNS / COMPILED_EXCLUDED_PATTERNS; scramble all keys instead"
         ),
     )
 
@@ -1309,35 +1341,35 @@ Examples of use:
 
     if args.seed is not None:
         random.seed(args.seed)
-        log.debug(f"Random seed set to {args.seed}")
+        log.debug('Random seed set to %s', args.seed)
 
     if not args.file.is_file():
-        log.error(f"File not found: {args.file}")
+        log.error('File not found: %s', args.file)
         sys.exit(1)
 
     raw = args.file.read_bytes()
 
     if args.scramble_vault:
-        log.info(f"Treating {args.file} as vault text for ciphertext scrambling")
+        log.info('Treating %s as vault text for ciphertext scrambling', args.file)
         content = raw.decode()
     else:
         # Determine processing mode for standard decryption/plaintext
         if args.plaintext:
             is_vault = False
-            log.info(f"Forced plain-text mode for {args.file}")
+            log.info('Forced plain-text mode for %s', args.file)
         elif args.vault:
             is_vault = True
-            log.info(f"Forced vault mode for {args.file}")
+            log.info('Forced vault mode for %s', args.file)
         else:
             # Auto-detect
             is_vault = raw.startswith(b"$ANSIBLE_VAULT")
             if is_vault:
-                log.info(f"Auto-detected vault encryption on {args.file}")
+                log.info('Auto-detected vault encryption on %s', args.file)
             else:
-                log.info(f"Treating {args.file} as plain YAML (auto-detect)")
+                log.info('Treating %s as plain YAML (auto-detect)', args.file)
 
         if is_vault:
-            log.info(f"Detected / forced vault decryption on {args.file}")
+            log.info('Detected / forced vault decryption on %s', args.file)
             password = load_vault_password(args.vault_password_file)
 
             try:
@@ -1347,10 +1379,10 @@ Examples of use:
                     # Fall back to ansible-vault CLI (it can discover the password)
                     content = decrypt_with_cli(args.file, args.vault_password_file)
             except Exception as e:
-                log.error(f"Failed to decrypt vault file:\n{e}")
+                log.error('Failed to decrypt vault file:\n%s', e)
                 sys.exit(1)
         else:
-            log.info(f"Treating {args.file} as plain YAML")
+            log.info('Treating %s as plain YAML', args.file)
             content = raw.decode()
 
     # ------------------------------------------------------------------
@@ -1362,13 +1394,13 @@ Examples of use:
     yaml.indent(mapping=2, sequence=4, offset=2)
     yaml.explicit_start = True
 
-    yaml.constructor.add_constructor('!vault', lambda l, n: VaultString(l.construct_scalar(n)))
+    yaml.constructor.add_constructor('!vault', lambda loader, node: VaultString(loader.construct_scalar(node)))
     yaml.representer.add_representer(VaultString, lambda r, d: r.represent_scalar('!vault', d, style='|'))
 
     try:
         data = yaml.load(content)
     except Exception as e:
-        log.error(f"YAML parse error:\n{e}")
+        log.error('YAML parse error:\n%s', e)
         sys.exit(1)
 
     if data is None:
@@ -1393,6 +1425,7 @@ Examples of use:
     # trailing whitespace/comments from nested maps in a way that is not exposed
     # via the public Comment API; a light text pass removes those cleanly.
     from io import StringIO
+
     buf = StringIO()
     yaml.dump(scrambled, buf)
     text = buf.getvalue()

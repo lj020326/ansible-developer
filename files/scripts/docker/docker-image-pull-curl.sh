@@ -16,8 +16,8 @@ SCRIPT_NAME="$(basename "$0")"
 set -eo pipefail
 
 if [[ -n "${DEBUG}" ]]; then set -x; fi
-GOARCH=${GOARCH-"amd64"}
-GOOS=${GOOS-"linux"}
+GOARCH="${GOARCH:-amd64}"
+GOOS="${GOOS:-linux}"
 
 # hacky workarounds for Bash 3 support (no associative arrays)
 images=()
@@ -536,7 +536,7 @@ function get_target_variant() {
 function determineUrl() {
 
     DOCKER_IMAGE="${1}"
-    URL_TYPE=${2-"manifest"}
+    URL_TYPE="${2:-manifest}"
     HOST=""
     EFFECTIVE_HOST=${HOST}
 

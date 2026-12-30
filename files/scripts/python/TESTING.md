@@ -3,8 +3,8 @@
 This repository employs a multi-layered testing strategy, ranging from static analysis (linting) to dynamic infrastructure testing via Molecule.
 
 ## Table of Contents
-
 - [Running PyTest Tests](#running-pytest-tests)
+- [Testing `sync-records-bidirectional.py`](#testing-sync-records-bidirectionalpy)
 - [Testing `fix_shellchecks.py`](#testing-fix_shellcheckspy)
 - [Pre-commit hooks](#pre-commit-hooks)
 
@@ -13,20 +13,20 @@ This repository employs a multi-layered testing strategy, ranging from static an
 ## Running PyTest Tests
 
 ### Execution
-Run unit tests directly from the repository root (or `files/scripts/python/`):
+Run the unit tests from the repository root:
 
 ```bash
-pytest tests/unit/
+python3 -m pytest -v files/scripts/python/tests/unit/
 ```
 
 Or target a specific module:
 
 ```bash
-pytest tests/unit/
-pytest tests/unit/test_redact.py
-pytest tests/unit/test_fix_shellchecks.py
-pytest tests/unit/test_fix_shellchecks.py::TestApplyEdits::test_apply_multiple_edits_on_same_line_preserves_offsets -v
-pytest tests/unit/ 2>&1 | tee pytest-unit.log
+python3 -m pytest -v files/scripts/python/tests/unit/test_redact.py
+python3 -m pytest -v files/scripts/python/tests/unit/test_fix_shellchecks.py
+python3 -m pytest -v files/scripts/python/tests/unit/test_sync_records_bidirectional.py
+python3 -m pytest -v files/scripts/python/tests/unit/test_fix_shellchecks.py::TestApplyEdits::test_apply_multiple_edits_on_same_line_preserves_offsets
+python3 -m pytest -v files/scripts/python/tests/unit/ 2>&1 | tee pytest-unit.log
 ```
 
 #### Debugging & Logging using pytest
@@ -37,14 +37,24 @@ pytest tests/unit/ 2>&1 | tee pytest-unit.log
 To view live debug output in pytest, pass the `-s` flag (disable stdout capturing) and `--log-cli-level=DEBUG`:
 
 ```shell
-pytest -s --log-cli-level=DEBUG -v tests/unit/ 2>&1 | tee pytest-unit.log
+python3 -m pytest -s --log-cli-level=DEBUG -v files/scripts/python/tests/unit/ 2>&1 | tee pytest-unit.log
+```
+
+---
+
+## Testing `sync-records-bidirectional.py`
+
+The unit test suite in `files/scripts/python/tests/unit/test_sync_records_bidirectional.py` validates configuration defaults and required fields, ignore-pattern matching, hash-cache reuse and forced rehashing, directory scanning, bidirectional file copies, protected remote paths, hash database persistence, and dry-run behavior. Sync tests use temporary directories and mock notifications, so they do not mount a share or send external notifications.
+
+```bash
+python3 -m pytest -v files/scripts/python/tests/unit/test_sync_records_bidirectional.py
 ```
 
 ---
 
 ## Testing `fix_shellchecks.py`
 
-The unit test suite in `tests/unit/test_fix_shellchecks.py` validates parsing, handler dispatch, safe skip behavior, offset-preserving line edits, CLI log generation, and `# shellcheck disable=` directive merging.
+The unit test suite in `files/scripts/python/tests/unit/test_fix_shellchecks.py` validates parsing, handler dispatch, safe skip behavior, offset-preserving line edits, CLI log generation, and `# shellcheck disable=` directive merging.
 
 ### Test Suite Organization
 
@@ -65,13 +75,13 @@ The unit test suite in `tests/unit/test_fix_shellchecks.py` validates parsing, h
 
 ```bash
 # Run all fix_shellchecks unit tests with verbose output
-pytest -v tests/unit/test_fix_shellchecks.py
+python3 -m pytest -v files/scripts/python/tests/unit/test_fix_shellchecks.py
 
 # Run tests for specific rule handlers (e.g., SC2004, SC2046, SC2268)
-pytest -v -k "TestSc2004Sc2268AndSc2046Handlers" tests/unit/test_fix_shellchecks.py
+python3 -m pytest -v -k "TestSc2004Sc2268AndSc2046Handlers" files/scripts/python/tests/unit/test_fix_shellchecks.py
 
 # Inspect debug logs emitted when handlers skip ambiguous lines
-pytest -s --log-cli-level=DEBUG -v -k "skip" tests/unit/test_fix_shellchecks.py
+python3 -m pytest -s --log-cli-level=DEBUG -v -k "skip" files/scripts/python/tests/unit/test_fix_shellchecks.py
 ```
 
 ### Adding Tests for New or Enhanced Rule Handlers

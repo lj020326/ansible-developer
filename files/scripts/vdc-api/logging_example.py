@@ -1,4 +1,3 @@
-
 #! /usr/bin/env python
 
 ##
@@ -8,16 +7,11 @@
 
 
 from __future__ import print_function
-import vdc_api_call as vdc
-import requests
 
 # import getpass
 # import json
 # import os
-
 import logging
-import time
-from cs import CloudStack
 
 logging.basicConfig()
 log = logging.getLogger(__name__)

@@ -13,15 +13,18 @@ from ruamel.yaml import YAML, yaml_object
 
 yaml = YAML()
 
+
 @yaml_object(yaml)
-class ExampleClass():
+class ExampleClass:
     def __init__(self, subentries):
         if not 'subentry_0' in subentries:
             raise AssertionError
-        for k,v in subentries.items():
+        for k, v in subentries.items():
             setattr(self, k, v)
+
     # Here I can also define a `__setstate__` method that calls the init for me
     # But it doesn't change much
+
 
 source = """
 # top-level comment
@@ -40,7 +43,6 @@ entry 2: |
 """
 a = yaml.load(source)
 yaml.dump(a, sys.stdout)
-
 ```
 
 Outputs:
@@ -109,11 +111,12 @@ yaml.preserve_quotes = True
 data = yaml.load(yaml_str)
 # print(data['entry'].tag.value)
 
+
 def correct_comment_after_tag(s):
     # if a previous line ends in a tag and this line has enough spaces
     # at the start, append the end of the line to the previous one
     res = []
-    prev_line = -1 # -1 if previous line didn't end in tag, else length of previous line
+    prev_line = -1  # -1 if previous line didn't end in tag, else length of previous line
     for line in s.splitlines():
         linesplit = line.split()
         if linesplit and linesplit[-1].startswith('!'):
@@ -127,6 +130,7 @@ def correct_comment_after_tag(s):
             prev_line = -1
         res.append(line)
     return '\n'.join(res)
+
 
 yaml.dump(data, sys.stdout, transform=correct_comment_after_tag)
 ```

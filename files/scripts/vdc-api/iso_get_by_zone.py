@@ -9,11 +9,12 @@
 # Copyright (C) Interoute Communications Limited, 2014
 
 from __future__ import print_function
-import vdc_api_call as vdc
+
 import getpass
 import json
 import os
 
+import vdc_api_call as vdc
 
 if __name__ == '__main__':
     cloudinit_scripts_dir = 'cloudinit-scripts'
@@ -31,28 +32,29 @@ if __name__ == '__main__':
                 pass
     else:
         print('API url (e.g. http://10.220.18.115:8080/client/api):', end='')
-        api_url = raw_input()
+        api_url = input()
         print('API key:', end='')
-        apiKey = raw_input()
+        apiKey = input()
         secret = getpass.getpass(prompt='API secret:')
 
     # Create the api access object
     api = vdc.VDCApiCall(api_url, apiKey, secret)
 
     # Get the zone ID- you can find these IDs with the zone_get_all.py script
-    zone_id = raw_input('ID of zone to filter the list of templates' +
-                        ' (you can find these IDs with the zone_get_all.py' +
-                        ' script):')
+    zone_id = input(
+        'ID of zone to filter the list of templates' + ' (you can find these IDs with the zone_get_all.py' + ' script):'
+    )
 
-    request = {
-        'isofilter': 'executable', 'zoneid': zone_id
-    }
+    request = {'isofilter': 'executable', 'zoneid': zone_id}
     result = api.listIsos(request)
 
     for iso in result['iso']:
-        print('%s: %s (NAME: %s, TYPE: %s)' % (
-            iso['id'],
-            iso['displaytext'],
-            iso['name'],
-            iso['ostypename'],
-        ))
+        print(
+            '%s: %s (NAME: %s, TYPE: %s)'
+            % (
+                iso['id'],
+                iso['displaytext'],
+                iso['name'],
+                iso['ostypename'],
+            )
+        )

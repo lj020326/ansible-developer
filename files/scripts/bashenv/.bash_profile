@@ -3,10 +3,12 @@
 log_profile=".bash_profile:"
 
 # User dependent .bash_profile file
-echo "${log_profile} configuring shell env..."
+if [ -t 1 ]; then
+    echo "${log_profile} configuring shell env..."
+fi
 
-# source the users bashrc if it exists
-if [ -f "${HOME}/.bashrc" ]; then
+# Source the user's bashrc if it exists (guard for login shells)
+if [[ -f "${HOME}/.bashrc" ]]; then
     # shellcheck source=/dev/null
     source "${HOME}/.bashrc"
 fi

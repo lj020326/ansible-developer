@@ -2,6 +2,7 @@ import os
 import re
 import sys
 
+
 def main(dry_run=True):
     root = os.getcwd()  # run the script from inside the show folder
     renamed = 0
@@ -27,7 +28,7 @@ def main(dry_run=True):
         files.sort(key=lambda x: x[0])  # chronological order = TVDB order
 
         print(f"\n=== Processing Season {year_str} ({len(files)} episodes) ===")
-        for i, (sort_key, old_name, old_path) in enumerate(files, 1):
+        for i, (_sort_key, old_name, old_path) in enumerate(files, 1):
             base, ext = os.path.splitext(old_name)
             # Remove the dateDVD prefix
             clean_title = re.sub(r'^\d+DVD\s*', '', base).strip()
@@ -36,13 +37,12 @@ def main(dry_run=True):
 
             if dry_run:
                 print(f"   {old_name}  →  {new_name}")
+            elif os.path.exists(new_path):
+                print(f"   SKIPPED (already exists): {new_name}")
             else:
-                if os.path.exists(new_path):
-                    print(f"   SKIPPED (already exists): {new_name}")
-                else:
-                    os.rename(old_path, new_path)
-                    print(f"   RENAMED: {new_name}")
-                    renamed += 1
+                os.rename(old_path, new_path)
+                print(f"   RENAMED: {new_name}")
+                renamed += 1
 
     if dry_run:
         print("\n=== DRY RUN COMPLETE ===")

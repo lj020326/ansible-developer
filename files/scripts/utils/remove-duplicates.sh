@@ -96,7 +96,7 @@ while getopts ":hxfr" opt; do
 done
 shift $((OPTIND-1))
 
-dupe_file=${1:-"duplicates.txt"}
+dupe_file="${1:-duplicates.txt}"
 
 { [ "$find_dupes" -eq 0 ] && [ "$remove_dupes" -eq 0 ]; } && echo "must specify one or both of the options (-f/-r) to find (-f) and/or remove (-r) duplicates" >&2 && usage 2;
 

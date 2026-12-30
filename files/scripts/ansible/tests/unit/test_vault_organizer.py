@@ -8,7 +8,7 @@ import io
 import subprocess
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from ruamel.yaml import YAML
@@ -37,12 +37,8 @@ def _make_yaml() -> YAML:
     y.width = 120
     y.indent(mapping=2, sequence=4, offset=2)
     y.explicit_start = True
-    y.constructor.add_constructor(
-        "!vault", lambda l, n: vo.VaultString(l.construct_scalar(n))
-    )
-    y.representer.add_representer(
-        vo.VaultString, lambda r, d: r.represent_scalar("!vault", d, style="|")
-    )
+    y.constructor.add_constructor("!vault", lambda loader, node: vo.VaultString(loader.construct_scalar(node)))
+    y.representer.add_representer(vo.VaultString, lambda r, d: r.represent_scalar("!vault", d, style="|"))
     return y
 
 
@@ -254,9 +250,7 @@ class TestVaultDecryption:
     def test_decrypt_with_cli_success(self, tmp_path: Path) -> None:
         vault_file = tmp_path / "vault.yml"
         vault_file.write_text("$ANSIBLE_VAULT;1.1;AES256\n0000")
-        mock_proc = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="---\nvault__test: ok\n", stderr=""
-        )
+        mock_proc = subprocess.CompletedProcess(args=[], returncode=0, stdout="---\nvault__test: ok\n", stderr="")
         with patch("subprocess.run", return_value=mock_proc) as mock_run:
             out = vo.decrypt_with_cli(vault_file, "/tmp/passfile")
         assert out == "---\nvault__test: ok\n"
@@ -264,14 +258,13 @@ class TestVaultDecryption:
             ["ansible-vault", "view", str(vault_file), "--vault-password-file", "/tmp/passfile"],
             capture_output=True,
             text=True,
+            check=False,
         )
 
     def test_decrypt_with_cli_failure_raises(self, tmp_path: Path) -> None:
         vault_file = tmp_path / "vault.yml"
         vault_file.write_text("$ANSIBLE_VAULT;1.1;AES256\n0000")
-        mock_proc = subprocess.CompletedProcess(
-            args=[], returncode=1, stdout="", stderr="Decryption failed"
-        )
+        mock_proc = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="Decryption failed")
         with patch("subprocess.run", return_value=mock_proc):
             with pytest.raises(RuntimeError, match="Decryption failed"):
                 vo.decrypt_with_cli(vault_file, None)

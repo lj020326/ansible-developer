@@ -42,8 +42,8 @@ class FilterModule(object):
 
     def sortbysubkey(self, dictlist_to_sort, sorting_key):
         return sorted(dictlist_to_sort, key=lambda item: item.get(sorting_key))
-        #return dictlist_to_sort.sort(key=lambda item: item.get(sorting_key))
-        #return sorted(dictlist_to_sort, key=lambda x: x[1][sorting_key])
+        # return dictlist_to_sort.sort(key=lambda item: item.get(sorting_key))
+        # return sorted(dictlist_to_sort, key=lambda x: x[1][sorting_key])
 ```
 
 Then use the custom filter to sort the list of dicts:

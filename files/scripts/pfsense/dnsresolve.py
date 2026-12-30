@@ -13,6 +13,7 @@
 # based on RFC 1035: https://datatracker.ietf.org/doc/html/rfc1035
 # also RFC 3596 for AAAA: https://datatracker.ietf.org/doc/html/rfc3596
 
+import sys
 from ctypes import c_ushort
 from socket import AF_INET, SOCK_DGRAM, socket
 
@@ -144,23 +145,35 @@ ENCODINGS_PY = [
     'utf32',
     'utf-8',
     'utf-16',
-    'utf-32'
+    'utf-32',
 ]
 
 errors_explain = {
-    str(RCODE_FORMATERROR): "This is an rcode error, as specified by the RFC. This means there was a format error in the query.",
-    str(RCODE_SERVERFAIL): "This is an rcode error, as specified by the RFC. This means there was a server failure on the resolver's par, but sometimes it just means the formatting was wrong.",
-    str(RCODE_NAMEERROR): "This is an rcode error, as specified by the RFC. This means there was a problem with the DNS address, maybe it is not registered, or the resolver does not support it.",
-    str(RCODE_NOTIMPLEMENTED): "This is an rcode error, as specified by the RFC. This means the resolver does not support the query type.",
-    str(RCODE_REFUSED): "This is an rcode error, as specified by the RFC. This means the resolver has refused to honor this query",
-    str(ERROR_XIDMISMATCH): "This is a DNSRezulf error, This means the resolver sent an XID that did not match the XID we sent to it.",
-    str(ERROR_NORECURSION): "This is a DNSRezulf error, this means although we specified recursion, the resolver does not support it.",
+    str(
+        RCODE_FORMATERROR
+    ): "This is an rcode error, as specified by the RFC. This means there was a format error in the query.",
+    str(
+        RCODE_SERVERFAIL
+    ): "This is an rcode error, as specified by the RFC. This means there was a server failure on the resolver's par, but sometimes it just means the formatting was wrong.",
+    str(
+        RCODE_NAMEERROR
+    ): "This is an rcode error, as specified by the RFC. This means there was a problem with the DNS address, maybe it is not registered, or the resolver does not support it.",
+    str(
+        RCODE_NOTIMPLEMENTED
+    ): "This is an rcode error, as specified by the RFC. This means the resolver does not support the query type.",
+    str(
+        RCODE_REFUSED
+    ): "This is an rcode error, as specified by the RFC. This means the resolver has refused to honor this query",
+    str(
+        ERROR_XIDMISMATCH
+    ): "This is a DNSRezulf error, This means the resolver sent an XID that did not match the XID we sent to it.",
+    str(
+        ERROR_NORECURSION
+    ): "This is a DNSRezulf error, this means although we specified recursion, the resolver does not support it.",
 }
 
 
 def dataclass(cls: type) -> type:
-    args = {k: v for k, v in cls.__dict__.items() if not k.startswith("__")}
-
     def init(self, **args):
         for k, v in args.items():
             exec(f"self.{k} = {v}")
@@ -180,6 +193,7 @@ def dataclass(cls: type) -> type:
 
 def generate_random_ushort() -> int:  # this function generates a random unsigned 16-bit integer
     from time import time_ns  # we use it for XID generation
+
     seed = time_ns()
     return c_ushort(((seed << 5) + seed) % MAXU16).value
 
@@ -187,17 +201,19 @@ def generate_random_ushort() -> int:  # this function generates a random unsigne
 def error_out(message: str):
     print("\033[1;31mError occured\033[0m")
     print(message)
-    exit(1)
+    sys.exit(1)
 
 
 def get_executable_name() -> str:
-    from sys import executable
     from pathlib import Path
+    from sys import executable
+
     return Path(executable).name
 
 
 def get_script_name() -> str:
     from sys import argv
+
     return argv[0]
 
 
@@ -211,27 +227,26 @@ def decode_record_rdata(codec: str, rdata: bytearray) -> str:
         for enc in ENCODINGS_PY:
             try:
                 return rdata.decode(enc)
-            except:
+            except UnicodeDecodeError:
                 continue
-            finally:
-                print("None of Python's codecs could decode the result, printing it raw...")
-                return "[ " + ', '.join([str(int(b)) for b in rdata]) + "]"
+        print("None of Python's codecs could decode the result, printing it raw...")
+        return "[ " + ', '.join([str(int(b)) for b in rdata]) + "]"
+    elif codec not in ENCODINGS_PY:
+        error_out(
+            f"Encoding {codec} is not present in Python's list of available codecs\nPlease pass `{execname} {scriptname} --encoding list` to see a full list of available codecs"
+        )
     else:
-        if codec not in ENCODINGS_PY:
-            error_out(
-                f"Encoding {codec} is not present in Python's list of available codecs\nPlease pass `{execname} {scriptname} --encoding list` to see a full list of available codecs")
-        else:
-            try:
-                return rdata.decode(codec)
-            except:
-                print("Your selected codec could not decode the record data, returning raw...")
-            finally:
-                return "[ " + ', '.join([str(int(b)) for b in rdata]) + "]"
+        try:
+            return rdata.decode(codec)
+        except UnicodeDecodeError:
+            print("Your selected codec could not decode the record data, returning raw...")
+            return "[ " + ', '.join([str(int(b)) for b in rdata]) + "]"
 
 
 # Part B: Types
 
 # this is the header for both response and question
+
 
 @dataclass
 class DNSQueryHeader:
@@ -252,6 +267,7 @@ class DNSQueryHeader:
 
 # this is format of a question, there can be several, but we'll just send one
 
+
 @dataclass
 class DNSQueryQuestion:
     qname = b""  # variable, name of the desired domain, null-terminated
@@ -260,6 +276,7 @@ class DNSQueryQuestion:
 
 
 # this is format of a response resource record, there can be several, but we'll just send one
+
 
 @dataclass
 class DNSResourceRecord:
@@ -277,6 +294,7 @@ class DNSResourceRecord:
 # basically every section is separated by period (46 ascii) and they must come separated with their length before them
 # we then must null-terminate the bytestring
 
+
 def encode_dns_addr(addr: bytearray) -> bytearray:
     qname = bytearray([0])
     idxcntr = 0
@@ -293,6 +311,7 @@ def encode_dns_addr(addr: bytearray) -> bytearray:
 
 # simple, make a new question object
 
+
 def new_dns_query_question(addr: str, qtype=RECORD_A) -> bytearray:
     qname = encode_dns_addr(addr)
     return DNSQueryQuestion(qname=qname, qtype=qtype)
@@ -300,12 +319,14 @@ def new_dns_query_question(addr: str, qtype=RECORD_A) -> bytearray:
 
 # make a new header object
 
+
 def new_dns_query_header(rd=RECURSE_DESIRED):
     return DNSQueryHeader(xid=generate_random_ushort(), rd=rd)
 
 
 # encode the query header, as specified by the RFC
 # the options are 16-bits, and as the net byte order goes, big-endian
+
 
 def encode_dns_query_header(header: DNSQueryHeader) -> bytearray:
     xid = header.xid.to_bytes(2, byteorder="big", signed=False)
@@ -333,11 +354,13 @@ def encode_dns_query_question(question: DNSQueryQuestion):
 
 # encode the final packet for request
 
+
 def encode_dns_query_packet(header: DNSQueryHeader, question: DNSQueryQuestion) -> bytearray:
     return encode_dns_query_header(header) + encode_dns_query_question(question)
 
 
 # decoding the header is similiar to encoding the header, we just have to reverse the flag and turn bytes into integers instead
+
 
 def decode_dns_query_header(response: bytes) -> DNSQueryHeader:
     response = response[1:]
@@ -355,8 +378,21 @@ def decode_dns_query_header(response: bytes) -> DNSQueryHeader:
     ancount = int.from_bytes(response[6:8], byteorder="big", signed=False)
     nscount = int.from_bytes(response[8:10], byteorder="big", signed=False)
     arcount = int.from_bytes(response[10:12], byteorder="big", signed=False)
-    return DNSQueryHeader(xid=xid, qr=qr, opcode=opcode, aa=aa, tc=tc, rd=rd, ra=ra, z=z, rcode=rcode, qdcount=qdcount,
-                          ancount=ancount, nscount=nscount, arcount=arcount)
+    return DNSQueryHeader(
+        xid=xid,
+        qr=qr,
+        opcode=opcode,
+        aa=aa,
+        tc=tc,
+        rd=rd,
+        ra=ra,
+        z=z,
+        rcode=rcode,
+        qdcount=qdcount,
+        ancount=ancount,
+        nscount=nscount,
+        arcount=arcount,
+    )
 
 
 # decoding the dns query record is partly similar to the encoding of address
@@ -364,6 +400,7 @@ def decode_dns_query_header(response: bytes) -> DNSQueryHeader:
 # we then decode type, class and ttl
 # after that, we get the length, and grab from that point on, plus rdlength
 # that will give us our data
+
 
 def decode_dns_query_resource_record(response: bytearray) -> DNSResourceRecord:
     idx = LEN_HEADER  # we add length of the header to our cursor
@@ -381,7 +418,7 @@ def decode_dns_query_resource_record(response: bytearray) -> DNSResourceRecord:
     rclass = int.from_bytes(response[2:4], byteorder="big", signed=False)
     ttl = int.from_bytes(response[4:8], byteorder="big", signed=True)
     rdlength = int.from_bytes(response[8:10], byteorder="big", signed=False)
-    rdata = response[10:10 + rdlength]
+    rdata = response[10 : 10 + rdlength]
     return DNSResourceRecord(name=name, rtype=rtype, rclass=rclass, ttl=ttl, rdlength=rdlength, rdata=rdata)
 
 
@@ -408,6 +445,7 @@ def parse_server_response(response: bytearray, xid: c_ushort, recursion=RECURSE_
 
 # the resolver interface puts everything we made prior together
 
+
 class DNSResolver:
     def __init__(self, resolver="8.8.8.8", port=53, bufsize=1024):
         self.resolver = resolver
@@ -418,8 +456,9 @@ class DNSResolver:
     def connect_to_resolver(self):
         self.socket.connect((self.resolver, self.port))  # connect to the socket
 
-    def send_and_receive_query_and_parse_results(self, addr: str, rectype=RECORD_A, recursion=RECURSE_DESIRED,
-                                                 retries=3, record=None) -> bytes:
+    def send_and_receive_query_and_parse_results(
+        self, addr: str, rectype=RECORD_A, recursion=RECURSE_DESIRED, retries=3, record=None
+    ) -> bytes:
         packet, xid = generate_and_compose_query(addr, rectype, recursion)  # generate the packet
         lenpacket = len(packet)
         sent = self.socket.send(packet)  # send the packet
@@ -454,7 +493,7 @@ if __name__ == "__main__":
         "rectype": ["--rectype", "-rr"],
         "recursion": ["--recursion", "-re"],
         "codec": ["--encoding", "-en"],
-        "errors": ["--errors", "-er"]
+        "errors": ["--errors", "-er"],
     }
 
     if "--help" in argv or "-h" in argv:
@@ -462,7 +501,8 @@ if __name__ == "__main__":
         print("Released under MIT License")
         print(f"DNSResolve ({scriptname}) is a very simple DNS Resolver. Think, a watered down version of dig.")
         print(
-            "You may request A, AAAA, CNAME and TXT records with it. You may specify whether the search is recursive or not.")
+            "You may request A, AAAA, CNAME and TXT records with it. You may specify whether the search is recursive or not."
+        )
         print("The default resolver in 8.8.8.8, which is Google's resolver. But you may select a different one.")
         print("If you pass `list` to --encoding, it will print all the available codecs, and exit.")
         print("If you pass an error code to --errors, it will explain the error code, and exit.")
@@ -480,7 +520,7 @@ if __name__ == "__main__":
         print("\033[0m")
         print(f"Example: {execname} {scriptname} -ad google.com --rectype AAAA")
         print(f"On Unix-like systems, this script can be ran via the Shebang: {scriptname} -rs 1.1.1.1 -ad reddit.com")
-        exit(1)
+        sys.exit(1)
 
     args = {
         "resolver": "8.8.8.8",
@@ -511,11 +551,11 @@ if __name__ == "__main__":
         if errcode not in errors_explain:
             error_out("Wrong error code passed to --errors")
         print(errors_explain.get(errcode))
-        exit(1)
+        sys.exit(1)
 
     if args['codec'] == 'list':
         print("\n".join(ENCODINGS_PY))
-        exit(1)
+        sys.exit(1)
 
     if not args["port"].isdigit():
         error_out("Port must be digits")
@@ -545,13 +585,15 @@ if __name__ == "__main__":
 
     dnsresolver = DNSResolver(resolver, port)
     dnsresolver.connect_to_resolver()
-    queryresult = dnsresolver.send_and_receive_query_and_parse_results(addr=address, rectype=rectype,
-                                                                       recursion=recursion)
+    queryresult = dnsresolver.send_and_receive_query_and_parse_results(
+        addr=address, rectype=rectype, recursion=recursion
+    )
     dnsresolver.close_connection()
 
-    if type(queryresult) == int and queryresult < 0:
+    if isinstance(queryresult, int) and queryresult < 0:
         error_out(
-            f"Error ocurred, code: {queryresult}\nPlease type in {execname} {scriptname} --errors {queryresult} to inspect")
+            f"Error ocurred, code: {queryresult}\nPlease type in {execname} {scriptname} --errors {queryresult} to inspect"
+        )
 
     data = queryresult.rdata
     ttl = queryresult.ttl
@@ -564,7 +606,8 @@ if __name__ == "__main__":
         print(f"\t{address} | A | ttl={ttl} | {'.'.join([str(c) for c in data])}")
     elif rectype == RECORD_AAAA:
         print(
-            f"\t{address} | AAAA | ttl={ttl} | {':'.join([format(int.from_bytes([c1, c2], byteorder='big', signed=False), 'x') for c1, c2 in zip(data[::2], data[1::2])])}")
+            f"\t{address} | AAAA | ttl={ttl} | {':'.join([format(int.from_bytes([c1, c2], byteorder='big', signed=False), 'x') for c1, c2 in zip(data[::2], data[1::2])])}"
+        )
     elif rectype == RECORD_TXT:
         print(f"\t{address} | TXT | ttl={ttl} | `{data}`")
     else:

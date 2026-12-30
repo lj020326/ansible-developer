@@ -8,7 +8,7 @@ if [ -z "$1" ]; then
 fi
 
 TARGET_BRANCH=$1
-OUT_DIR=${2:-"save/"} # Default to save/ if 2nd arg is missing
+OUT_DIR="${2:-save/}" # Default to save/ if 2nd arg is missing
 FILE_NAME="git-branch-diffs.txt"
 FULL_PATH="${OUT_DIR%/}/$FILE_NAME"
 

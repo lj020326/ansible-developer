@@ -88,17 +88,18 @@ Here is a simple python script used to connect to the LDAP server.
 
 ```python
 import ldap
-def test_login(self):
-        domain = 'EXAMPLE'
-        server = 'ldap-001.example.com'
-        admin_username = 'admin'
-        admin_password = 'secret-password'
-        connection = ldap.initialize('ldap://{0}'.format(server))
-        connection.protocol_version = 3
-        connection.set_option(ldap.OPT_REFERRALS, 0)
-        connection.simple_bind_s('{0}\{1}'.format(domain, admin_username), admin_password)
-        search_username = 'anandabhis'
 
+
+def test_login(self):
+    domain = 'EXAMPLE'
+    server = 'ldap-001.example.com'
+    admin_username = 'admin'
+    admin_password = 'secret-password'
+    connection = ldap.initialize('ldap://{0}'.format(server))
+    connection.protocol_version = 3
+    connection.set_option(ldap.OPT_REFERRALS, 0)
+    connection.simple_bind_s('{0}\{1}'.format(domain, admin_username), admin_password)
+    search_username = 'anandabhis'
 ```
 
 And here is the next method used to search for the sAMAccountName of the user should allow you to get the attributes of the user.

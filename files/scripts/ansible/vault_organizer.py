@@ -11,8 +11,8 @@ import argparse
 import logging
 import os
 import re
-import sys
 import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -33,8 +33,8 @@ log = logging.getLogger(__scriptName__)
 # Optional Ansible Vault support
 # ---------------------------------------------------------------------------
 try:
-    from ansible.parsing.vault import VaultLib, VaultSecret
     from ansible.constants import DEFAULT_VAULT_ID_MATCH
+    from ansible.parsing.vault import VaultLib, VaultSecret
 
     HAS_ANSIBLE = True
 except ImportError:
@@ -46,6 +46,7 @@ except ImportError:
 
 class VaultString(str):
     """Custom string subclass to preserve !vault block scalar formatting during YAML dump."""
+
     pass
 
 
@@ -75,7 +76,7 @@ def load_vault_password(password_file: str | None) -> bytes | None:
 
     for p in candidates:
         if p and p.is_file():
-            log.debug(f"Using vault password file: {p}")
+            log.debug('Using vault password file: %s', p)
             return p.read_text().strip().encode()
     return None
 
@@ -93,8 +94,8 @@ def decrypt_with_cli(path: Path, password_file: str | None) -> str:
     if password_file:
         cmd.extend(["--vault-password-file", password_file])
 
-    log.debug(f"Running: {' '.join(cmd)}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    log.debug('Running: %s', ' '.join(cmd))
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or "ansible-vault view failed")
     return result.stdout
@@ -138,10 +139,7 @@ def _topo_sort_with_cycle_break(
     unmet prerequisite edges so downstream items can continue sorting cleanly.
     """
     remaining_set = set(items)
-    in_degree = {
-        item: len([d for d in deps.get(item, set()) if d in remaining_set])
-        for item in items
-    }
+    in_degree = {item: len([d for d in deps.get(item, set()) if d in remaining_set]) for item in items}
     sorted_items: list[str] = []
     cyclic_items: list[str] = []
 
@@ -169,16 +167,15 @@ def _topo_sort_with_cycle_break(
 
     if cyclic_items:
         log.warning(
-            f"Broke {label} dependency cycle at: {sorted(cyclic_items)} "
-            "while preserving topological order where possible."
+            'Broke %s dependency cycle at: %s while preserving topological order where possible.',
+            label,
+            sorted(cyclic_items),
         )
 
     return sorted_items
 
 
-def _reorder_map_preserving_comments(
-    data: CommentedMap, ordered_keys: list[str]
-) -> CommentedMap:
+def _reorder_map_preserving_comments(data: CommentedMap, ordered_keys: list[str]) -> CommentedMap:
     """Rebuild CommentedMap in ordered_keys order while preserving comment artifacts."""
     if not isinstance(data, CommentedMap):
         return data
@@ -194,11 +191,7 @@ def _reorder_map_preserving_comments(
 
     # If the original first key moved and carried a pre-key CommentToken (index 2),
     # move it onto the new first key so the header comment stays at the top.
-    if (
-        first_orig_key is not None
-        and first_orig_key != first_new_key
-        and first_orig_key in orig_items
-    ):
+    if first_orig_key is not None and first_orig_key != first_new_key and first_orig_key in orig_items:
         old_first_entry = orig_items[first_orig_key]
         if isinstance(old_first_entry, list) and len(old_first_entry) > 2 and old_first_entry[2] is not None:
             leading_token = old_first_entry[2]
@@ -279,9 +272,7 @@ def sort_vault_keys_with_dependencies(data: CommentedMap) -> CommentedMap:
                     group_dependents[ref_group].add(k_group)
 
     # 1. Order groups topologically with alpha-numeric tie-breaking and cycle breaking
-    ordered_groups = _topo_sort_with_cycle_break(
-        all_groups, group_deps, group_dependents, label="group"
-    )
+    ordered_groups = _topo_sort_with_cycle_break(all_groups, group_deps, group_dependents, label="group")
 
     # 2. Within each group, sort keys topologically (within-group edges only)
     #    with alpha-numeric tie-breaking
@@ -298,7 +289,7 @@ def sort_vault_keys_with_dependencies(data: CommentedMap) -> CommentedMap:
         sorted_vault_keys.extend(sorted_grp_keys)
 
     # Sort non-vault keys alpha-numerically
-    other_keys.sort(key=lambda x: str(x))
+    other_keys.sort(key=str)
     final_key_order = sorted_vault_keys + other_keys
 
     return _reorder_map_preserving_comments(data, final_key_order)
@@ -335,12 +326,14 @@ Examples of use:
     )
 
     parser.add_argument(
-        "-v", "--version",
+        "-v",
+        "--version",
         action="version",
         version=f"%(prog)s {__version__} ({__updated__})",
     )
     parser.add_argument(
-        "-L", "--loglevel",
+        "-L",
+        "--loglevel",
         choices=["DEBUG", "INFO", "WARN", "ERROR"],
         default="INFO",
         help="Set log level (default: INFO)",
@@ -374,7 +367,7 @@ Examples of use:
     log.debug("Started vault organizer run")
 
     if not args.file.is_file():
-        log.error(f"File not found: {args.file}")
+        log.error('File not found: %s', args.file)
         sys.exit(1)
 
     raw = args.file.read_bytes()
@@ -382,16 +375,16 @@ Examples of use:
     # Determine decryption mode
     if args.plaintext:
         is_vault = False
-        log.info(f"Forced plain-text mode for {args.file}")
+        log.info('Forced plain-text mode for %s', args.file)
     elif args.vault:
         is_vault = True
-        log.info(f"Forced vault mode for {args.file}")
+        log.info('Forced vault mode for %s', args.file)
     else:
         is_vault = raw.startswith(b"$ANSIBLE_VAULT")
         if is_vault:
-            log.info(f"Auto-detected vault encryption on {args.file}")
+            log.info('Auto-detected vault encryption on %s', args.file)
         else:
-            log.info(f"Treating {args.file} as plain YAML (auto-detect)")
+            log.info('Treating %s as plain YAML (auto-detect)', args.file)
 
     if is_vault:
         password = load_vault_password(args.vault_password_file)
@@ -401,7 +394,7 @@ Examples of use:
             else:
                 content = decrypt_with_cli(args.file, args.vault_password_file)
         except Exception as e:
-            log.error(f"Failed to decrypt vault file:\n{e}")
+            log.error('Failed to decrypt vault file:\n%s', e)
             sys.exit(1)
     else:
         content = raw.decode()
@@ -413,13 +406,13 @@ Examples of use:
     yaml.indent(mapping=2, sequence=4, offset=2)
     yaml.explicit_start = True
 
-    yaml.constructor.add_constructor('!vault', lambda l, n: VaultString(l.construct_scalar(n)))
+    yaml.constructor.add_constructor('!vault', lambda loader, node: VaultString(loader.construct_scalar(node)))
     yaml.representer.add_representer(VaultString, lambda r, d: r.represent_scalar('!vault', d, style='|'))
 
     try:
         data = yaml.load(content)
     except Exception as e:
-        log.error(f"YAML parse error:\n{e}")
+        log.error('YAML parse error:\n%s', e)
         sys.exit(1)
 
     if data is None:

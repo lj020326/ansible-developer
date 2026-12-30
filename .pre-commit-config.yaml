@@ -50,13 +50,38 @@ repos:
         language: system
         pass_filenames: false
         stages: [pre-commit]
+      - id: pytest
+        name: run pytest
+        entry: python -m pytest -v
+        language: python
+        additional_dependencies:
+          - pytest
+          - PyYAML
+          - ruamel.yaml
+          - ansible-core
+          - six
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+#      - id: shellcheck
+#        name: check shell scripts (shellcheck)
+#        entry: shellcheck -x --severity=warning
+#        language: system
+#        files: ^files/scripts/
+#        types: [shell]
+#        exclude: |
+#          (?x)(
+#            (.*/)?archive/|
+#            ^files/private/|
+#            ^files/scripts/apache-utils/docker/
+#          )
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
+    rev: v0.12.0.1
     hooks:
       - id: shellcheck
-        name: Check Shell Scripts (shellcheck)
-        args: [-x]
+        name: check shell scripts (shellcheck)
+        args: [-x, --severity=warning]
 #        files: ^(files|tests)/
 #        files: ^files/scripts/(ansible|python)/
         files: ^files/scripts/
@@ -67,4 +92,34 @@ repos:
             (.*/)?archive/|
             ^files/private/|
             ^files/scripts/apache-utils/docker/
+          )
+
+  # Ruff = modern, extremely fast replacement for flake8 + isort + black + many pylint rules
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.10
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+        exclude: |
+          (?x)(
+            (.*/)?archive/|
+            ^files/private/|
+            ^docs/ssh/sshd-notes\.md$
+          )
+
+  # Pylint for deeper static analysis (complements Ruff)
+  - repo: https://github.com/pylint-dev/pylint
+    rev: v4.1.2
+    hooks:
+      - id: pylint
+        args:
+          - --rcfile=.pylintrc
+          - --output-format=colorized
+        # only run on the same paths ansible-test would
+        # files: ^(files/scripts)/
+        exclude: |
+          (?x)(
+            (.*/)?archive/|
+            ^files/private/
           )

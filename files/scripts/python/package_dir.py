@@ -13,10 +13,10 @@ import os
 import re
 import subprocess
 import sys
-import yaml
-
 from argparse import RawTextHelpFormatter
 from pathlib import Path
+
+import yaml
 
 # Script metadata matching template structure
 __scriptName__ = os.path.basename(sys.argv[0])
@@ -104,9 +104,7 @@ def matches_gitignore_pattern(rel_path: str, path_from_root: str, pattern: str) 
     if is_anchored:
         if path_from_root == clean_pat or path_from_root.startswith(clean_pat + "/"):
             return True
-        if fnmatch.fnmatch(path_from_root, clean_pat) or fnmatch.fnmatch(
-            path_from_root, clean_pat + "/*"
-        ):
+        if fnmatch.fnmatch(path_from_root, clean_pat) or fnmatch.fnmatch(path_from_root, clean_pat + "/*"):
             return True
     else:
         path_parts = Path(rel_path).parts
@@ -158,11 +156,7 @@ def _summarize_directory(
     child_hint = ""
     abs_sub = dir_path / rel_dir
     if abs_sub.is_dir():
-        children = sorted(
-            p.name
-            for p in abs_sub.iterdir()
-            if p.is_dir() and not p.name.startswith(".")
-        )
+        children = sorted(p.name for p in abs_sub.iterdir() if p.is_dir() and not p.name.startswith("."))
         if children:
             child_hint = f"\nImmediate subdirectories ({len(children)}):\n" + "\n".join(
                 f"  - {c}" for c in children[:40]
@@ -184,9 +178,7 @@ def _summarize_directory(
 
 
 # --- Code Stripping / Compression Helpers ---
-def strip_comments_and_blanks(
-    content: str, ext: str, strip_comments: bool, strip_blanks: bool
-) -> str:
+def strip_comments_and_blanks(content: str, ext: str, strip_comments: bool, strip_blanks: bool) -> str:
     """Strips comments and/or blank lines based on file extension."""
     if not content.strip():
         return content
@@ -270,8 +262,10 @@ def is_binary_file(file_path: Path, chunk_size: int = 1024) -> bool:
     return False
 
 
-def build_tree(files: list[str], symlink_metadata: dict[str, str] = {}) -> str:
+def build_tree(files: list[str], symlink_metadata: dict[str, str] = None) -> str:
     """Generates a text-based ASCII directory tree summary, explicitly marking symlinks."""
+    if symlink_metadata is None:
+        symlink_metadata = {}
     tree = {}
     for path in sorted(files):
         parts = path.split("/")
@@ -279,9 +273,9 @@ def build_tree(files: list[str], symlink_metadata: dict[str, str] = {}) -> str:
         for part in parts:
             curr = curr.setdefault(part, {})
 
-    def render_tree(
-        d: dict, prefix: str = "", current_path_parts: list[str] = []
-    ) -> list[str]:
+    def render_tree(d: dict, prefix: str = "", current_path_parts: list[str] = None) -> list[str]:
+        if current_path_parts is None:
+            current_path_parts = []
         lines = []
         keys = sorted(d.keys())
         for i, key in enumerate(keys):
@@ -297,9 +291,7 @@ def build_tree(files: list[str], symlink_metadata: dict[str, str] = {}) -> str:
             lines.append(f"{prefix}{connector}{display_key}")
             if d[key]:
                 extension = "    " if is_last else "│   "
-                lines.extend(
-                    render_tree(d[key], prefix + extension, current_path_parts + [key])
-                )
+                lines.extend(render_tree(d[key], prefix + extension, current_path_parts + [key]))
         return lines
 
     return "\n".join(["."] + render_tree(tree))
@@ -382,7 +374,7 @@ def load_config_ignores(config_path: Path | None) -> list[str]:
                 if isinstance(ignores, list):
                     return [str(item) for item in ignores if item]
     except Exception as e:
-        log.warning(f"Failed to parse config file '{config_path}': {e}")
+        log.warning("Failed to parse config file '%s': %s", config_path, e)
 
     return []
 
@@ -403,7 +395,7 @@ Examples of use:
     parser = argparse.ArgumentParser(
         formatter_class=RawTextHelpFormatter,
         description="Repository Directory Packaging Tool\n"
-                    "Packages source code into a YAML file optimized for AI/LLM interactions.",
+        "Packages source code into a YAML file optimized for AI/LLM interactions.",
         epilog=prog_usage,
     )
 
@@ -438,9 +430,7 @@ Examples of use:
         dest="config_file_path",
         help="Path to config file (default: .package_dir.yml in target or git root)",
     )
-    parser.add_argument(
-        "-o", "--output", dest="output_file_custom", help="Custom output file path"
-    )
+    parser.add_argument("-o", "--output", dest="output_file_custom", help="Custom output file path")
     parser.add_argument(
         "-s",
         "--size-threshold",
@@ -494,9 +484,7 @@ Examples of use:
 
     dir_path = Path(args.directory_path).resolve()
     if not dir_path.exists() or not dir_path.is_dir():
-        log.error(
-            f"Directory path '{args.directory_path}' does not exist or is not a directory."
-        )
+        log.error("Directory path '%s' does not exist or is not a directory.", args.directory_path)
         sys.exit(1)
 
     directory_name = dir_path.name if dir_path.name else "root"
@@ -507,13 +495,13 @@ Examples of use:
     else:
         output_file = dir_path / f".package_dir.{directory_name}.yml"
 
-    log.info(f"Target output path: {output_file}")
+    log.info('Target output path: %s', output_file)
 
     # --- Load Configuration File ---
     config_file = find_config_file(dir_path, args.config_file_path)
     config_ignores = []
     if config_file:
-        log.info(f"Loaded configuration from: {config_file}")
+        log.info('Loaded configuration from: %s', config_file)
         config_ignores = load_config_ignores(config_file)
     else:
         log.debug("No configuration file (.package_dir.yml) found; using defaults.")
@@ -541,7 +529,7 @@ Examples of use:
         except Exception:
             is_git_repo = False
 
-    log.info(f"Packaging directory: {directory_name}")
+    log.info('Packaging directory: %s', directory_name)
 
     candidate_paths: list[str] = []
     symlink_metadata: dict[str, str] = {}  # Tracks rel_path -> symlink target string
@@ -566,9 +554,7 @@ Examples of use:
                 text=True,
                 check=True,
             )
-            raw_candidates = [
-                line.strip() for line in res.stdout.splitlines() if line.strip()
-            ]
+            raw_candidates = [line.strip() for line in res.stdout.splitlines() if line.strip()]
 
             # Compute relative prefix from git root to dir_path
             rel_prefix = os.path.relpath(dir_path, git_toplevel)
@@ -578,10 +564,7 @@ Examples of use:
             for rel_from_root in raw_candidates:
                 # If packaging a subdirectory, filter candidates to only those inside dir_path
                 if rel_prefix:
-                    if not (
-                        rel_from_root == rel_prefix
-                        or rel_from_root.startswith(rel_prefix + "/")
-                    ):
+                    if not (rel_from_root == rel_prefix or rel_from_root.startswith(rel_prefix + "/")):
                         continue
                     # Make path relative to dir_path for consistency with standard search
                     rel = os.path.relpath(git_toplevel / rel_from_root, dir_path)
@@ -593,7 +576,7 @@ Examples of use:
                 if should_exclude_path(rel, path_from_root, BASE_EXCLUDE_DIRS, combined_ignores):
                     continue
                 if file_ext_exclude_regex.search(rel):
-                    log.debug(f"Skipping excluded extension: {rel}")
+                    log.debug('Skipping excluded extension: %s', rel)
                     continue
 
                 full_candidate = dir_path / rel
@@ -604,14 +587,14 @@ Examples of use:
                         target = os.readlink(full_candidate)
                         symlink_metadata[rel] = target
                         candidate_paths.append(rel)
-                        log.debug(f"Detected symlink entity: {rel} -> {target}")
+                        log.debug('Detected symlink entity: %s -> %s', rel, target)
                         continue
                     except Exception:
                         pass
 
                 candidate_paths.append(rel)
         except Exception as e:
-            log.error(f"Error executing git ls-files: {e}")
+            log.error('Error executing git ls-files: %s', e)
             sys.exit(1)
     else:
         log.debug("Strategy: Standard file search (ignoring Git tracking)")
@@ -631,7 +614,9 @@ Examples of use:
                 for d in dirs
                 if not should_exclude_path(
                     os.path.join(rel_root, d) if rel_root else d,
-                    os.path.join(rel_prefix, rel_root, d) if rel_prefix else (os.path.join(rel_root, d) if rel_root else d),
+                    os.path.join(rel_prefix, rel_root, d)
+                    if rel_prefix
+                    else (os.path.join(rel_root, d) if rel_root else d),
                     BASE_EXCLUDE_DIRS,
                     combined_ignores,
                 )
@@ -644,17 +629,13 @@ Examples of use:
                 if d_path.is_symlink():
                     rel_d_path = os.path.join(rel_root, d) if rel_root else d
                     path_from_root_d = os.path.join(rel_prefix, rel_d_path) if rel_prefix else rel_d_path
-                    if not should_exclude_path(
-                        rel_d_path, path_from_root_d, BASE_EXCLUDE_DIRS, combined_ignores
-                    ):
+                    if not should_exclude_path(rel_d_path, path_from_root_d, BASE_EXCLUDE_DIRS, combined_ignores):
                         # noinspection broad-exception
                         try:
                             target = os.readlink(d_path)
                             symlink_metadata[rel_d_path] = target
                             candidate_paths.append(rel_d_path)
-                            log.debug(
-                                f"Detected symlink directory: {rel_d_path} -> {target}"
-                            )
+                            log.debug('Detected symlink directory: %s -> %s', rel_d_path, target)
                         except Exception:
                             pass
                     # Remove from recursive walk traversal to prevent duplication
@@ -664,9 +645,7 @@ Examples of use:
                 rel_file_path = os.path.join(rel_root, file) if rel_root else file
                 path_from_root_f = os.path.join(rel_prefix, rel_file_path) if rel_prefix else rel_file_path
 
-                if should_exclude_path(
-                    rel_file_path, path_from_root_f, BASE_EXCLUDE_DIRS, combined_ignores
-                ):
+                if should_exclude_path(rel_file_path, path_from_root_f, BASE_EXCLUDE_DIRS, combined_ignores):
                     continue
                 if file_ext_exclude_regex.search(rel_file_path):
                     continue
@@ -711,9 +690,7 @@ Examples of use:
                 if fp.is_file() and not is_binary_file(fp):
                     # noinspection broad-exception
                     try:
-                        lines += sum(
-                            1 for _ in open(fp, "r", encoding="utf-8", errors="replace")
-                        )
+                        lines += sum(1 for _ in open(fp, "r", encoding="utf-8", errors="replace"))
                     except Exception:
                         pass
             if lines <= args.max_subdir_lines:
@@ -768,9 +745,7 @@ Examples of use:
 
         # Skip oversized files
         if full_path.stat().st_size > (args.max_file_size_kb * 1024):
-            log.debug(
-                f"Skipping file exceeding size limit ({args.max_file_size_kb} KB): {rel_path}"
-            )
+            log.debug('Skipping file exceeding size limit (%s KB): %s', args.max_file_size_kb, rel_path)
             continue
 
         # Skip binary files
@@ -783,9 +758,7 @@ Examples of use:
                 content = f.read()
 
             ext = full_path.suffix.lower()
-            cleaned_content = strip_comments_and_blanks(
-                content, ext, args.strip_comments, args.strip_blank_lines
-            )
+            cleaned_content = strip_comments_and_blanks(content, ext, args.strip_comments, args.strip_blank_lines)
 
             processed_files[rel_path] = cleaned_content
             file_list.append(rel_path)
@@ -793,16 +766,12 @@ Examples of use:
         except Exception:
             pass
 
-    git_commit_hash, git_branch = (
-        get_git_commit_info(dir_path) if is_git_repo else ("N/A", "N/A")
-    )
+    git_commit_hash, git_branch = get_git_commit_info(dir_path) if is_git_repo else ("N/A", "N/A")
 
     for top, meta in sorted(oversized.items()):
         members = by_top[top]
         # Optional: compute lines for summary if still unknown
-        line_count = (
-            meta["approx_lines"] if isinstance(meta["approx_lines"], int) else 0
-        )
+        line_count = meta["approx_lines"] if isinstance(meta["approx_lines"], int) else 0
         if meta["approx_lines"] == "unknown":
             for m in members:
                 if m in symlink_metadata:
@@ -811,23 +780,17 @@ Examples of use:
                 if fp.is_file() and not is_binary_file(fp):
                     # noinspection broad-exception
                     try:
-                        line_count += sum(
-                            1 for _ in open(fp, "r", encoding="utf-8", errors="replace")
-                        )
+                        line_count += sum(1 for _ in open(fp, "r", encoding="utf-8", errors="replace"))
                     except Exception:
                         pass
             meta["approx_lines"] = line_count
 
         summary_key = f"{top}/__OVERSIZED_SUMMARY__.md"
-        processed_files[summary_key] = _summarize_directory(
-            dir_path, top, members, symlink_metadata, line_count
-        )
+        processed_files[summary_key] = _summarize_directory(dir_path, top, members, symlink_metadata, line_count)
         file_list.append(summary_key)
 
     total_regular_files = sum(
-        1
-        for f in file_list
-        if f not in symlink_metadata and not f.endswith("__OVERSIZED_SUMMARY__.md")
+        1 for f in file_list if f not in symlink_metadata and not f.endswith("__OVERSIZED_SUMMARY__.md")
     )
     total_symlinks = sum(1 for f in file_list if f in symlink_metadata)
 
@@ -876,11 +839,11 @@ Examples of use:
                 allow_unicode=True,
             )
     except Exception as e:
-        log.error(f"Failed to write output file '{output_file}': {e}")
+        log.error("Failed to write output file '%s': %s", output_file, e)
         sys.exit(1)
 
     log.info("---")
-    log.info(f"Packaging complete! Saved in '{output_file}'.")
+    log.info("Packaging complete! Saved in '%s'.", output_file)
 
     # --- File Size Check ---
     output_bytes = output_file.stat().st_size
@@ -889,7 +852,9 @@ Examples of use:
 
     if output_bytes > threshold_bytes:
         log.warning(
-            f"Output file size ({output_mb:.2f} MB) exceeds the threshold limit of {args.size_threshold_mb} MB!"
+            'Output file size (%s MB) exceeds the threshold limit of %s MB!',
+            format(output_mb, '.2f'),
+            args.size_threshold_mb,
         )
 
 

@@ -5,8 +5,8 @@
 ##########
 
 if [[ -n "${DEBUG}" ]]; then set -x; fi
-GOARCH=${GOARCH-"amd64"}
-GOOS=${GOOS-"linux"}
+GOARCH="${GOARCH:-amd64}"
+GOOS="${GOOS:-linux}"
 DOCKER_HUB_HOST=index.docker.io
 # shellcheck disable=SC2034
 NAME="${1}"

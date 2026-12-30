@@ -91,10 +91,10 @@ A function becomes a Click command line tool by decorating it through [`click.co
 ```python
 import click
 
+
 @click.command()
 def hello():
     click.echo('Hello World!')
-
 ```
 
 What’s happening is that the decorator converts the function into a [`Command`](https://click.palletsprojects.com/en/8.1.x/api/#click.Command "click.Command") which then can be invoked:
@@ -102,7 +102,6 @@ What’s happening is that the decorator converts the function into a [`Command`
 ```python
 if __name__ == '__main__':
     hello()
-
 ```
 
 And what it looks like:
@@ -143,17 +142,19 @@ Commands can be attached to other commands of type [`Group`](https://click.palle
 def cli():
     pass
 
+
 @click.command()
 def initdb():
     click.echo('Initialized the database')
+
 
 @click.command()
 def dropdb():
     click.echo('Dropped the database')
 
+
 cli.add_command(initdb)
 cli.add_command(dropdb)
-
 ```
 
 As you can see, the [`group()`](https://click.palletsprojects.com/en/8.1.x/api/#click.group "click.group") decorator works like the [`command()`](https://click.palletsprojects.com/en/8.1.x/api/#click.command "click.command") decorator, but creates a [`Group`](https://click.palletsprojects.com/en/8.1.x/api/#click.Group "click.Group") object instead which can be given multiple subcommands that can be attached with [`Group.add_command()`](https://click.palletsprojects.com/en/8.1.x/api/#click.Group.add_command "click.Group.add_command").
@@ -165,14 +166,15 @@ For simple scripts, it’s also possible to automatically attach and create a co
 def cli():
     pass
 
+
 @cli.command()
 def initdb():
     click.echo('Initialized the database')
 
+
 @cli.command()
 def dropdb():
     click.echo('Dropped the database')
-
 ```
 
 You would then invoke the [`Group`](https://click.palletsprojects.com/en/8.1.x/api/#click.Group "click.Group") in your setuptools entry points or other invocations:
@@ -180,7 +182,6 @@ You would then invoke the [`Group`](https://click.palletsprojects.com/en/8.1.x/a
 ```python
 if __name__ == '__main__':
     cli()
-
 ```
 
 ## Registering Commands Later[¶](https://click.palletsprojects.com/en/8.1.x/quickstart/#registering-commands-later "Permalink to this heading")
@@ -191,7 +192,6 @@ Instead of using the `@group.command()` decorator, commands can be decorated wit
 @click.command()
 def greet():
     click.echo("Hello, World!")
-
 ```
 
 ```python
@@ -199,8 +199,8 @@ def greet():
 def group():
     pass
 
-group.add_command(greet)
 
+group.add_command(greet)
 ```
 
 ## Adding Parameters[¶](https://click.palletsprojects.com/en/8.1.x/quickstart/#adding-parameters "Permalink to this heading")
@@ -214,7 +214,6 @@ To add parameters, use the [`option()`](https://click.palletsprojects.com/en/8.1
 def hello(count, name):
     for x in range(count):
         click.echo(f"Hello {name}!")
-
 ```
 
 What it looks like:

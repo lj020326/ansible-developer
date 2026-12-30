@@ -16,6 +16,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 #
+import time
+
 default_action = 'create'
 username = ''
 url = 'http://localhost:8080/client/api'
@@ -23,6 +25,7 @@ password = 'password'
 admin_apikey = ''
 admin_secretkey = ''
 ssl = False
+
 
 def create():
     wait_count = 0
@@ -37,43 +40,55 @@ def create():
     else:
         print('CloudStack not running, cannot generate API keys.')
 
+
 def reset():
     if cloudstack_is_running():
         if username == 'admin':
             admin_keys = generate_admin_keys(url, password)
             print('admin api keys: Generate new')
-            admin_apikey = admin_keys['api_key']
-            admin_secretkey = admin_keys['secret_key']
+            admin_keys['api_key']
+            admin_keys['secret_key']
     else:
         print('CloudStack not running, cannot generate API keys.')
 
-def create_admin_apikeys():
+
+def create_admin_apikeys(other_nodes=None, node=None, new_resource=None):
     if admin_apikey or admin_secretkey:
         if admin_apikey and admin_secretkey:
             admin_apikeys_from_cloudstack()
-        else:
-            if keys_valid():
-                print("api keys: found valid keys from {0} in the Chef environment: {1}.".format(other_nodes.first.name, node.chef_environment))
-                print('api keys: updating node attributes')
+        elif keys_valid():
+            if other_nodes is not None and node is not None:
+                print(
+                    "api keys: found valid keys from {0} in the Chef environment: {1}.".format(
+                        other_nodes.first.name, node.chef_environment
+                    )
+                )
+            print('api keys: updating node attributes')
     elif keys_valid():
-        new_resource.exists = True
+        if new_resource is not None:
+            new_resource.exists = True
         print('api keys: are valid, nothing to do')
+
 
 def cloudstack_api_is_running():
     # implementation of cloudstack_api_is_running function
     pass
 
+
 def cloudstack_is_running():
     # implementation of cloudstack_is_running function
     pass
+
 
 def generate_admin_keys(url, password):
     # implementation of generate_admin_keys function
     pass
 
+
 def admin_apikeys_from_cloudstack():
     # implementation of admin_apikeys_from_cloudstack function
     pass
+
 
 def keys_valid():
     # implementation of keys_valid function

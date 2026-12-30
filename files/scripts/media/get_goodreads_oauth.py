@@ -5,12 +5,13 @@ Executes the OAuth 1.0a handshake via rauth to obtain a Goodreads
 access token and access token secret.
 """
 
-import os
-import sys
 import argparse
 import getpass
-from argparse import RawTextHelpFormatter
 import logging
+import os
+import sys
+from argparse import RawTextHelpFormatter
+
 from rauth import OAuth1Service
 
 # Script metadata matching template structure
@@ -48,7 +49,7 @@ def resolve_credential(cli_value, env_names):
     for env_name in env_names:
         val = os.environ.get(env_name)
         if val:
-            log.debug(f"Using credential from environment variable {env_name}.")
+            log.debug('Using credential from environment variable %s.', env_name)
             return val
     return None
 
@@ -80,8 +81,8 @@ def fetch_goodreads_tokens(
     log.debug("Successfully retrieved temporary request token.")
 
     if show_request_token:
-        log.info(f"Request Token:        {request_token}")
-        log.info(f"Request Token Secret: {request_token_secret}")
+        log.info('Request Token:        %s', request_token)
+        log.info('Request Token Secret: %s', request_token_secret)
 
     authorize_url = goodreads.get_authorize_url(request_token)
     print("\n1. Open the following URL in your browser and authorize access:\n")
@@ -143,23 +144,27 @@ Examples of use:
     )
 
     parser.add_argument(
-        "-v", "--version",
+        "-v",
+        "--version",
         action="version",
         version=f"%(prog)s {__version__} ({__updated__})",
     )
     parser.add_argument(
-        "-L", "--loglevel",
+        "-L",
+        "--loglevel",
         choices=['DEBUG', 'INFO', 'WARN', 'ERROR'],
         default='INFO',
         help="Set log level (default: INFO)",
     )
     parser.add_argument(
-        "-k", "--consumer-key",
+        "-k",
+        "--consumer-key",
         default=None,
         help="Goodreads OAuth consumer key (falls back to GOODREADS_API_KEY)",
     )
     parser.add_argument(
-        "-s", "--consumer-secret",
+        "-s",
+        "--consumer-secret",
         default=None,
         help="Goodreads OAuth consumer secret (falls back to GOODREADS_API_SECRET)",
     )
@@ -200,7 +205,7 @@ Examples of use:
             show_request_token=args.show_request_token,
         )
     except Exception as e:
-        log.error(f"OAuth token retrieval failed: {e}")
+        log.error('OAuth token retrieval failed: %s', e)
         log.debug("Exception details:", exc_info=True)
         sys.exit(1)
 

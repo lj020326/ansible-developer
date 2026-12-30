@@ -8,11 +8,13 @@
 # Copyright (C) Interoute Communications Limited, 2014
 
 from __future__ import print_function
-import vdc_api_call as vdc
+
 import getpass
 import json
 import os
 import pprint
+
+import vdc_api_call as vdc
 
 if __name__ == '__main__':
     cloudinit_scripts_dir = 'cloudinit-scripts'
@@ -30,18 +32,18 @@ if __name__ == '__main__':
                 pass
     else:
         print('API url (e.g. http://10.220.18.115:8080/client/api):', end='')
-        api_url = raw_input()
+        api_url = input()
         print('API key:', end='')
-        apiKey = raw_input()
+        apiKey = input()
         secret = getpass.getpass(prompt='API secret:')
 
     # Create the api access object
     api = vdc.VDCApiCall(api_url, apiKey, secret)
 
     # Ask for the VM id
-    print ('This script attempts to destroy a VM. USE WITH CARE!')
-    print ('Enter value of the VM ID:')
-    id = raw_input()
+    print('This script attempts to destroy a VM. USE WITH CARE!')
+    print('Enter value of the VM ID:')
+    id = input()
 
     # Destroy the VM
     request = {

@@ -70,10 +70,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 model_id = "deepseek-ai/deepseek-coder-6.7b-base"
 model = AutoModelForCausalLM.from_pretrained(
-    model_id,
-    torch_dtype=torch.float16,
-    device_map="auto",
-    low_cpu_mem_usage=True
+    model_id, torch_dtype=torch.float16, device_map="auto", low_cpu_mem_usage=True
 )
 ```
 
@@ -85,21 +82,18 @@ Create a simple test script:
 from transformers import AutoModelForCausalLM, AutoTokenizer
 import torch
 
+
 def test_deepseek():
     tokenizer = AutoTokenizer.from_pretrained("deepseek-ai/deepseek-coder-6.7b-base")
 
     prompt = "Write a simple Hello World program in Python"
     inputs = tokenizer(prompt, return_tensors="pt").to("cuda")
 
-    outputs = model.generate(
-        **inputs,
-        max_length=100,
-        num_return_sequences=1,
-        temperature=0.7
-    )
+    outputs = model.generate(**inputs, max_length=100, num_return_sequences=1, temperature=0.7)
 
     response = tokenizer.decode(outputs[0], skip_special_tokens=True)
     print(response)
+
 
 test_deepseek()
 ```

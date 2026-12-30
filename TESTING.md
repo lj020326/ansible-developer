@@ -13,16 +13,18 @@ This repository employs a multi-layered testing strategy, ranging from static an
 ## Running PyTest Tests
 
 ### Execution
-Run pytest unit tests from the repository python source directory:
+Run all repository pytest unit tests from the repository root:
 
 ```bash
-pytest files/scripts/python/tests/unit/
+python3 -m pytest -v
 ```
 
-Or target a specific module:
+This includes `tests/unit/`, `files/scripts/ansible-ini2yaml/tests/`, `files/scripts/ansible/tests/unit/`, and `files/scripts/python/tests/unit/`. To run a specific suite:
 
 ```bash
-pytest tests/unit/test_redact.py
+python3 -m pytest -v files/scripts/ansible-ini2yaml/tests/
+python3 -m pytest -v files/scripts/ansible/tests/unit/
+python3 -m pytest -v files/scripts/python/tests/unit/
 ```
 
 #### Debugging & Logging using pytest

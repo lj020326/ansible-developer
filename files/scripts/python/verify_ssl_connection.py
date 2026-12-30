@@ -9,11 +9,12 @@
 #   - python3-requests
 #
 
-import os
-import sys
-import ssl
 import http.client
+import os
+import ssl
+import sys
 import urllib.parse
+
 # import os
 # import certifi
 from pathlib import Path
@@ -92,9 +93,7 @@ def validate_with_requests(url):
         response = requests.get(url, timeout=10, verify=verify_cert)
         # Allow 404 (or other server response codes) as a successful SSL/TLS handshake indicator
         if response.status_code in (200, 401, 403, 404):
-            print(
-                f"Success with requests: Status Code {response.status_code} (SSL handshake verified)"
-            )
+            print(f"Success with requests: Status Code {response.status_code} (SSL handshake verified)")
             return True
 
         response.raise_for_status()
@@ -110,7 +109,6 @@ def validate_with_requests(url):
 
 
 if __name__ == "__main__":
-
     execname = get_executable_name()
     scriptname = get_script_name()
     argv = sys.argv[1:]

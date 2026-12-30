@@ -5,16 +5,16 @@ Queries the Google Books Volumes API using an API key (via CLI, environment
 variable, or interactive prompt) and prints formatted volume results.
 """
 
-import os
-import sys
-import json
 import argparse
 import getpass
-from argparse import RawTextHelpFormatter
+import json
 import logging
+import os
+import sys
+import urllib.error
 import urllib.parse
 import urllib.request
-import urllib.error
+from argparse import RawTextHelpFormatter
 
 # Script metadata matching template structure
 __scriptName__ = os.path.basename(sys.argv[0])
@@ -48,7 +48,7 @@ def resolve_credential(cli_value, env_names):
     for env_name in env_names:
         val = os.environ.get(env_name)
         if val:
-            log.debug(f"Using credential from environment variable {env_name}.")
+            log.debug('Using credential from environment variable %s.', env_name)
             return val
     return None
 
@@ -75,7 +75,7 @@ def query_google_books(query, api_key=None, max_results=10, timeout=15):
         params['key'] = api_key
 
     url = f"{GOOGLE_BOOKS_VOLUMES_URL}?{urllib.parse.urlencode(params)}"
-    log.debug(f"Requesting Google Books URL with query={query!r}, maxResults={max_results}")
+    log.debug('Requesting Google Books URL with query=%r, maxResults=%s', query, max_results)
 
     req = urllib.request.Request(
         url,
@@ -88,7 +88,7 @@ def query_google_books(query, api_key=None, max_results=10, timeout=15):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             status = getattr(resp, 'status', resp.getcode())
-            log.debug(f"Received HTTP {status} from Google Books API.")
+            log.debug('Received HTTP %s from Google Books API.', status)
             raw_body = resp.read().decode('utf-8')
             return json.loads(raw_body)
     except urllib.error.HTTPError as e:
@@ -97,7 +97,7 @@ def query_google_books(query, api_key=None, max_results=10, timeout=15):
             error_body = e.read().decode('utf-8', errors='replace')
         except Exception:
             pass
-        log.debug(f"HTTP error response body: {error_body}")
+        log.debug('HTTP error response body: %s', error_body)
         raise RuntimeError(f"Google Books API HTTP {e.code} ({e.reason})") from e
     except urllib.error.URLError as e:
         raise RuntimeError(f"Network error contacting Google Books API: {e.reason}") from e
@@ -109,11 +109,7 @@ def format_volume_summary(item):
     """Formats a single Google Books volume item into a readable summary dict."""
     info = item.get('volumeInfo', {})
     identifiers = info.get('industryIdentifiers', [])
-    isbns = [
-        f"{ident.get('type')}:{ident.get('identifier')}"
-        for ident in identifiers
-        if ident.get('identifier')
-    ]
+    isbns = [f"{ident.get('type')}:{ident.get('identifier')}" for ident in identifiers if ident.get('identifier')]
 
     return {
         'id': item.get('id'),
@@ -134,7 +130,7 @@ def print_human_readable(data):
     total_items = data.get('totalItems', 0)
     items = data.get('items') or []
 
-    log.info(f"Total matching volumes reported: {total_items} (showing {len(items)})")
+    log.info('Total matching volumes reported: %s (showing %s)', total_items, len(items))
     if not items:
         print("No matching books found.")
         return
@@ -178,23 +174,27 @@ Examples of use:
     )
 
     parser.add_argument(
-        "-v", "--version",
+        "-v",
+        "--version",
         action="version",
         version=f"%(prog)s {__version__} ({__updated__})",
     )
     parser.add_argument(
-        "-L", "--loglevel",
+        "-L",
+        "--loglevel",
         choices=['DEBUG', 'INFO', 'WARN', 'ERROR'],
         default='INFO',
         help="Set log level (default: INFO)",
     )
     parser.add_argument(
-        "-k", "--api-key",
+        "-k",
+        "--api-key",
         default=None,
         help="Google Books API key (falls back to GOOGLE_BOOKS_API_KEY)",
     )
     parser.add_argument(
-        "-n", "--max-results",
+        "-n",
+        "--max-results",
         type=int,
         default=10,
         help="Maximum number of results to return, 1-40 (default: 10)",
@@ -257,7 +257,7 @@ Examples of use:
             max_results=args.max_results,
         )
     except Exception as e:
-        log.error(f"Google Books query failed: {e}")
+        log.error('Google Books query failed: %s', e)
         log.debug("Exception details:", exc_info=True)
         sys.exit(1)
 

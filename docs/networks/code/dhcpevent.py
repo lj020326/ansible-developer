@@ -3,10 +3,10 @@
 ## https://blog.devopstom.com/isc-dhcp-and-powerdns/
 ## https://gist.github.com/tomoconnor/931984
 
-import MySQLdb
-
-import os, sys
 import pprint
+import sys
+
+import MySQLdb
 
 pp = pprint.PrettyPrinter()
 
@@ -16,8 +16,7 @@ mysql_pass = "dbpassword"
 mysql_db = "powerdns"
 
 # ClientIP, ClientMac, host-decl-name
-if (len(sys.argv) > 1):
-
+if len(sys.argv) > 1:
     command = sys.argv[1]
     clientIP = sys.argv[2]
     clientMac = sys.argv[3]
@@ -34,8 +33,9 @@ if (len(sys.argv) > 1):
         cursor = db.cursor()
         cursor.execute(
             "INSERT INTO records (domain_id,name,type,content,ttl,prio,change_date) VALUES (%s,%s,%s,%s,%s,%s,UNIX_TIMESTAMP(NOW()))",
-            [1, hostname, "A", clientIP, 3600, 0])
-        #		pp.pprint(cursor.__dict__)
+            [1, hostname, "A", clientIP, 3600, 0],
+        )
+        # 		pp.pprint(cursor.__dict__)
         cursor.close()
         db.commit()
         db.close()

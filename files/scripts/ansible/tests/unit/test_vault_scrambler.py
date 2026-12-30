@@ -40,12 +40,8 @@ def _make_yaml() -> YAML:
     y.width = 120
     y.indent(mapping=2, sequence=4, offset=2)
     y.explicit_start = True
-    y.constructor.add_constructor(
-        "!vault", lambda l, n: vs.VaultString(l.construct_scalar(n))
-    )
-    y.representer.add_representer(
-        vs.VaultString, lambda r, d: r.represent_scalar("!vault", d, style="|")
-    )
+    y.constructor.add_constructor("!vault", lambda loader, node: vs.VaultString(loader.construct_scalar(node)))
+    y.representer.add_representer(vs.VaultString, lambda r, d: r.represent_scalar("!vault", d, style="|"))
     return y
 
 
@@ -276,9 +272,7 @@ cyberark_test_safe_password: !vault |
         y = _make_yaml()
         data = y.load(raw)
         orig_nested = str(
-            data["bootstrap_ansible_controller__vaulted_credentials_default"][
-                "aap_project_git_deploy_key"
-            ]
+            data["bootstrap_ansible_controller__vaulted_credentials_default"]["aap_project_git_deploy_key"]
         )
         orig_top = str(data["cyberark_test_safe_password"])
 
@@ -291,9 +285,7 @@ cyberark_test_safe_password: !vault |
         assert rendered.count("$ANSIBLE_VAULT;1.1;AES256") == 2
 
         new_nested = str(
-            scrambled["bootstrap_ansible_controller__vaulted_credentials_default"][
-                "aap_project_git_deploy_key"
-            ]
+            scrambled["bootstrap_ansible_controller__vaulted_credentials_default"]["aap_project_git_deploy_key"]
         )
         new_top = str(scrambled["cyberark_test_safe_password"])
 
@@ -321,9 +313,7 @@ class TestVaultDecryption:
         pw_file.write_text("  super_secret_pass\n")
         assert vs.load_vault_password(str(pw_file)) == b"super_secret_pass"
 
-    def test_load_vault_password_env_var(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_load_vault_password_env_var(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         pw_file = tmp_path / "env_vault_pass.txt"
         pw_file.write_text("env_secret\n")
         monkeypatch.setenv("ANSIBLE_VAULT_PASSWORD_FILE", str(pw_file))
@@ -337,9 +327,7 @@ class TestVaultDecryption:
     def test_decrypt_with_cli_success(self, tmp_path: Path) -> None:
         vault_file = tmp_path / "vault.yml"
         vault_file.write_text("$ANSIBLE_VAULT;1.1;AES256\n0000")
-        mock_proc = subprocess.CompletedProcess(
-            args=[], returncode=0, stdout="---\nvault__test: ok\n", stderr=""
-        )
+        mock_proc = subprocess.CompletedProcess(args=[], returncode=0, stdout="---\nvault__test: ok\n", stderr="")
         with patch("subprocess.run", return_value=mock_proc) as mock_run:
             out = vs.decrypt_with_cli(vault_file, "/tmp/passfile")
         assert out == "---\nvault__test: ok\n"
@@ -353,14 +341,13 @@ class TestVaultDecryption:
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
 
     def test_decrypt_with_cli_failure_raises(self, tmp_path: Path) -> None:
         vault_file = tmp_path / "vault.yml"
         vault_file.write_text("$ANSIBLE_VAULT;1.1;AES256\n0000")
-        mock_proc = subprocess.CompletedProcess(
-            args=[], returncode=1, stdout="", stderr="Decryption failed"
-        )
+        mock_proc = subprocess.CompletedProcess(args=[], returncode=1, stdout="", stderr="Decryption failed")
         with patch("subprocess.run", return_value=mock_proc):
             with pytest.raises(RuntimeError, match="Decryption failed"):
                 vs.decrypt_with_cli(vault_file, None)
@@ -378,9 +365,7 @@ class TestCLI:
     ) -> None:
         input_file = tmp_path / "vault.example.yml"
         input_file.write_text(
-            "---\n"
-            'vault__custom_domain: "host.dettonville.int"\n'
-            'vault__openbao_secret: "should_be_dropped"\n'
+            "---\nvault__custom_domain: \"host.dettonville.int\"\nvault__openbao_secret: \"should_be_dropped\"\n"
         )
         monkeypatch.setattr(
             sys,
@@ -402,10 +387,7 @@ class TestCLI:
     ) -> None:
         input_file = tmp_path / "vault_encrypted_vars.yml"
         input_file.write_text(
-            "---\n"
-            "my_secret: !vault |\n"
-            "  $ANSIBLE_VAULT;1.1;AES256\n"
-            "  30353964323139343730353362613239\n"
+            "---\nmy_secret: !vault |\n  $ANSIBLE_VAULT;1.1;AES256\n  30353964323139343730353362613239\n"
         )
         monkeypatch.setattr(
             sys,
@@ -420,23 +402,17 @@ class TestCLI:
         assert "30353964323139343730353362613239" not in captured.out
         assert re.search(r"^\s+[0-9a-f]{32}$", captured.out, re.MULTILINE)
 
-    def test_cli_missing_file_exits(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_cli_missing_file_exits(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         missing = tmp_path / "does_not_exist.yml"
         monkeypatch.setattr(sys, "argv", ["vault_scrambler.py", str(missing)])
         with pytest.raises(SystemExit) as exc:
             vs.main()
         assert exc.value.code == 1
 
-    def test_cli_empty_yaml_exits(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_cli_empty_yaml_exits(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         empty_file = tmp_path / "empty.yml"
         empty_file.write_text("---\n")
-        monkeypatch.setattr(
-            sys, "argv", ["vault_scrambler.py", "--plaintext", str(empty_file)]
-        )
+        monkeypatch.setattr(sys, "argv", ["vault_scrambler.py", "--plaintext", str(empty_file)])
         with pytest.raises(SystemExit) as exc:
             vs.main()
         assert exc.value.code == 1

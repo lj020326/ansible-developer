@@ -1,0 +1,41 @@
+[tool.ruff]
+# Target the lowest Python version running on your target hosts, NOT your controller.
+# This prevents pyupgrade (UP) from injecting modern syntax that older nodes can't run.
+target-version = "py38"  # Adjust based on your target systems' Python version
+
+# Set this to match your target line length
+line-length = 120
+
+[tool.ruff.format]
+quote-style = "preserve"
+
+# 2. Prevent collapsing multi-line parenthesized blocks onto single lines
+skip-magic-trailing-comma = false
+
+[tool.ruff.lint]
+# 1. Choose safe rule groups. Avoid 'ALL' for Ansible-facing code.
+select = [
+    "E",
+    "W",  # pycodestyle
+    "F",        # Pyflakes
+    "G",
+    "B",        # flake8-bugbear
+    "I",        # isort (import sorting)
+    "PL"
+]
+
+# 2. Global Ignores that commonly clash with Ansible's patterns
+ignore = [
+    "E501",  # line-too-long (delegated to ruff-format for code)
+    "PLC0415",  # Match .pylintrc: local imports are allowed for optional dependencies and cycle avoidance.
+    "PLR0911",  # Match .pylintrc's disabled too-many-return-statements rule.
+    "PLR0912",  # Match .pylintrc's disabled too-many-branches rule.
+    "PLR0913",  # Match .pylintrc's disabled too-many-arguments rule.
+    "PLR0915",  # Match .pylintrc's disabled too-many-statements rule.
+    "PLR0917",  # Match .pylintrc's disabled too-many-positional-arguments rule.
+    "PLR2004",  # Numeric protocol/status values are intentionally compared inline.
+]
+
+# Ensure the linter's pycodestyle check respects the line length target
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120

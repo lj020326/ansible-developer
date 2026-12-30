@@ -86,50 +86,43 @@ In the following section, python code is used to construct the yaml file.
 from copy import deepcopy
 
 # Yaml loaders and dumpers
-from ruamel.yaml.main import \
-    round_trip_load as yaml_load, \
-    round_trip_dump as yaml_dump
+from ruamel.yaml.main import round_trip_load as yaml_load, round_trip_dump as yaml_dump
 
 # Yaml commentary
-from ruamel.yaml.comments import \
-    CommentedMap as OrderedDict, \
-    CommentedSeq as OrderedList
+from ruamel.yaml.comments import CommentedMap as OrderedDict, CommentedSeq as OrderedList
 
 # For manual creation of tokens
 from ruamel.yaml.tokens import CommentToken
 from ruamel.yaml.error import CommentMark
+
 # Globals
 # Number of spaces for an indent
 INDENTATION = 2
 # Used to reset comment objects
 tsRESET_COMMENT_LIST = [None, [], None, None]
-
 ```
 
 And create a shopping list using the `OrderedDict` and `OrderedList` attributes.
 
 ```python
-shopping_list = OrderedDict({
-    "Shopping List": OrderedDict({
-        "eggs": OrderedDict({
-            "type": "free range",
-            "brand": "Mr Tweedy",
-            "amount": 12
-        }),
-        "milk": OrderedDict({
-            "type": "pasteurised",
-            "litres": 1.5,
-            "brands": OrderedList([
-                "FarmFresh",
-                "FarmHouse gold",
-                "Daisy The Cow"
-            ])
-        })
-    })
-})
+shopping_list = OrderedDict(
+    {
+        "Shopping List": OrderedDict(
+            {
+                "eggs": OrderedDict({"type": "free range", "brand": "Mr Tweedy", "amount": 12}),
+                "milk": OrderedDict(
+                    {
+                        "type": "pasteurised",
+                        "litres": 1.5,
+                        "brands": OrderedList(["FarmFresh", "FarmHouse gold", "Daisy The Cow"]),
+                    }
+                ),
+            }
+        )
+    }
+)
 # Dump the yaml file
 print(yaml_dump(shopping_list, preseve_quotes=True))
-
 ```
 
 Output:
@@ -156,20 +149,8 @@ Creating our data structure was quite tedious. It’s also not likely our data s
 # Original object
 shopping_list = {
     "Shopping List": {
-        "eggs": {
-            "type": "free range",
-            "brand": "Mr Tweedy",
-            "amount": 12
-        },
-        "milk": {
-            "type": "pasteurised",
-            "litres": 1.5,
-            "brands": [
-                "FarmFresh",
-                "FarmHouse gold",
-                "Daisy The Cow"
-            ]
-        }
+        "eggs": {"type": "free range", "brand": "Mr Tweedy", "amount": 12},
+        "milk": {"type": "pasteurised", "litres": 1.5, "brands": ["FarmFresh", "FarmHouse gold", "Daisy The Cow"]},
     }
 }
 
@@ -192,12 +173,8 @@ Perfect!
 We can use the `yaml_set_start_comment` attribute which will add a comment above the map object
 
 ```python
-shopping_list.yaml_set_start_comment("Shopping Lists for date: "
-                                     "23 Oct 2021")
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
-
+shopping_list.yaml_set_start_comment("Shopping Lists for date: 23 Oct 2021")
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -223,13 +200,8 @@ Shopping List:
 Lets say we really don’t want to forget eggs, let’s write above the egg key ‘Please don’t forget eggs!’. Since the ‘Shopping List’ attribute of the `shopping_list` object is also an `OrderedDict` or `OrderedList`, we can use the `yaml_set_comment_before_after_key` method on the `Shopping List`attribute.
 
 ```python
-shopping_list.get("Shopping List").\
-    yaml_set_comment_before_after_key(key="eggs",
-                                      before="Please don't forget "
-                                             "eggs!")
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
+shopping_list.get("Shopping List").yaml_set_comment_before_after_key(key="eggs", before="Please don't forget eggs!")
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -256,12 +228,8 @@ Ugh, this isn’t ideal! That comment should be indented. Let’s delete it and 
 ## Deleting a comment object
 
 ```python
-shopping_list.get("Shopping List").ca.\
-    items["eggs"] = deepcopy(RESET_COMMENT_LIST)
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
-
+shopping_list.get("Shopping List").ca.items["eggs"] = deepcopy(RESET_COMMENT_LIST)
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -285,18 +253,12 @@ Shopping List:
 Let’s try that again with the `indent` parameter (set to 2 spaces)
 
 ```python
-object_depth = 1 # Shopping List
+object_depth = 1  # Shopping List
 
-shopping_list.get("Shopping List").\
-    yaml_set_comment_before_after_key(
-        key="eggs",
-        before="Don't forget the eggs",
-        indent=object_depth*INDENTATION
-    )
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
-
+shopping_list.get("Shopping List").yaml_set_comment_before_after_key(
+    key="eggs", before="Don't forget the eggs", indent=object_depth * INDENTATION
+)
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -323,16 +285,11 @@ Shopping List:
 We can also add a comment after a key too
 
 ```python
-object_depth = 2 # Shopping List -> Eggs
-shopping_list.get("Shopping List").\
-    yaml_set_comment_before_after_key(
-        key="eggs",
-        after="Please don't forget eggs!",
-        after_indent=object_depth*INDENTATION
-    )
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
+object_depth = 2  # Shopping List -> Eggs
+shopping_list.get("Shopping List").yaml_set_comment_before_after_key(
+    key="eggs", after="Please don't forget eggs!", after_indent=object_depth * INDENTATION
+)
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -360,16 +317,8 @@ Shopping List:
 Put in a courteous reminder that two litres of milk is just too much milk!
 
 ```python
-shopping_list.get("Shopping List").\
-    get("milk").\
-    yaml_add_eol_comment(
-        key="litres",
-        comment="2 litres is too much milk!"
-    )
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
-
+shopping_list.get("Shopping List").get("milk").yaml_add_eol_comment(key="litres", comment="2 litres is too much milk!")
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -397,19 +346,13 @@ Shopping List:
 Lets note that _FarmHouse gold_ and _Daisy The Cow_ are last resort options. By using the before parameter on the index of the FarmHouse gold item of the list. For comments in lists, only the before parameter is supported.
 
 ```python
-object_depth = 3 # Shopping List -> Milk -> Brands
-shopping_list.get("Shopping List").\
-    get("milk").\
-    get("brands").\
-    yaml_set_comment_before_after_key(
-        key=1, # "Farmhouse gold" is the second item in the list
-        before="Last Resorts",
-        indent=object_depth*INDENTATION
-    )
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
-
+object_depth = 3  # Shopping List -> Milk -> Brands
+shopping_list.get("Shopping List").get("milk").get("brands").yaml_set_comment_before_after_key(
+    key=1,  # "Farmhouse gold" is the second item in the list
+    before="Last Resorts",
+    indent=object_depth * INDENTATION,
+)
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -435,18 +378,9 @@ Shopping List:
 ## Add an end-of-line comment to an item in a list
 
 ```python
-object_depth = 3 # Shopping List -> Milk -> Brands
-shopping_list.get("Shopping List").\
-    get("milk").\
-    get("brands").\
-    yaml_add_eol_comment(
-        key=1,
-        comment="Too creamy"
-    )
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
-
+object_depth = 3  # Shopping List -> Milk -> Brands
+shopping_list.get("Shopping List").get("milk").get("brands").yaml_add_eol_comment(key=1, comment="Too creamy")
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:
@@ -484,15 +418,10 @@ When manually adding in a `CommentToken` object, we prefix with `\ #` and end wi
 We initialise the `start_mark` parameter with a minimal `CommentMark` object and set the `end_mark` parameter to `None`.
 
 ```python
-shopping_list.get("Shopping List").\
-    get("milk").\
-    get("brands").ca.\
-    items[1][0] = CommentToken(value=" # Too creamy\n",
-                               start_mark=CommentMark(0),
-                               end_mark=None)
-print(yaml_dump(shopping_list,
-                indent=INDENTATION,
-                block_seq_indent=INDENTATION))
+shopping_list.get("Shopping List").get("milk").get("brands").ca.items[1][0] = CommentToken(
+    value=" # Too creamy\n", start_mark=CommentMark(0), end_mark=None
+)
+print(yaml_dump(shopping_list, indent=INDENTATION, block_seq_indent=INDENTATION))
 ```
 
 Output:

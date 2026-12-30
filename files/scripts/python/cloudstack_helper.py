@@ -24,21 +24,12 @@
 
 from __future__ import print_function
 
+import signal
 import socket
-import requests
+import sys
 import traceback
 
-import base64
-import hashlib
-import hmac
-import json
-import sys
-import time
-import urllib
-import urllib2
-
-## ref: https://stackoverflow.com/questions/2281850/timeout-function-if-it-takes-too-long-to-finish
-import signal
+import requests
 
 ## ref: https://github.com/exoscale/cs
 from cs import CloudStack
@@ -48,11 +39,14 @@ class timeout:
     def __init__(self, seconds=1, error_message='Timeout'):
         self.seconds = seconds
         self.error_message = error_message
+
     def handle_timeout(self, signum, frame):
         raise TimeoutError(self.error_message)
+
     def __enter__(self):
         signal.signal(signal.SIGALRM, self.handle_timeout)
         signal.alarm(self.seconds)
+
     def __exit__(self, type, value, traceback):
         signal.alarm(0)
 
@@ -71,10 +65,10 @@ class CloudstackHelper:
         traceback.print_exc(file=sys.stdout)
         print('-' * 40)
 
-    def port_open(self, ip, port, seconds = 1):
+    def port_open(self, ip, port, seconds=1):
         try:
             with timeout(seconds):
-                #TCPSocket.new(ip, port).close
+                # TCPSocket.new(ip, port).close
                 # ref: https://docs.python.org/3.4/howto/sockets.html
                 # create an INET, STREAMing socket
                 s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -114,35 +108,34 @@ class CloudstackHelper:
     #   end
     # end
 
-    def cloudstack_api_is_running(self, host = 'localhost'):
+    def cloudstack_api_is_running(self, host='localhost'):
         api_url = 'http://' + host + ':8080/client/api/'
 
         try:
             # connection = urllib2.urlopen(api_url, request_data)
             # response = connection.read()
-            response = requests.get(api_url)
+            response = requests.get(api_url, timeout=30)
             # if response.message == 'Unauthorized':
             # if response.json().message == 'Unauthorized':
             if response.text == 'Unauthorized':
-              return True
+                return True
             else:
-              return False
+                return False
 
-        #except urllib2.HTTPError as error:
+        # except urllib2.HTTPError as error:
         except Exception as error:
-            self.handle_error(request, api_url)
+            self.handle_error(error, api_url)
             return False
 
-        #return response
+        # return response
 
-
-    def integration_api_open(self, host = 'localhost', port = '8096'):
+    def integration_api_open(self, host='localhost', port='8096'):
         api_url = 'http://' + host + ':' + port + '/client/api/'
 
         try:
             # connection = urllib2.urlopen(api_url, request_data)
             # response = connection.read()
-            response = requests.get(api_url)
+            response = requests.get(api_url, timeout=30)
             # if response.message == 'Unauthorized':
             # if response.json().message == 'Unauthorized':
             if response.text.empty:
@@ -152,7 +145,7 @@ class CloudstackHelper:
 
         # except urllib2.HTTPError as error:
         except Exception as error:
-            self.handle_error(request, api_url)
+            self.handle_error(error, api_url)
             return False
 
             # return response
@@ -161,15 +154,11 @@ class CloudstackHelper:
         # Test if CloudStack Management server is running on localhost.
         return self.port_open('127.0.0.1', 8080)
 
-    def test_connection(self, api_url="http://localhost:8080/client/api/", api_key, secret_key):
+    def test_connection(self, api_key, secret_key, api_url="http://localhost:8080/client/api/"):
         # test connection to CloudStack API
-        cs = CloudStack(endpoint=api_url,
-                          key=api_key,
-                          secret=secret_key)
+        cs = CloudStack(endpoint=api_url, key=api_key, secret=secret_key)
 
         users = cs.listUsers()
         print(users)
 
         return len(users) >= 1
-
-end

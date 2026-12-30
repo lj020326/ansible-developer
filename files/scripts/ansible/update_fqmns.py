@@ -633,7 +633,11 @@ def build_module_patterns(
         unique_mods: list[str] = []
         for mod in modules:
             if mod in seen_modules:
-                log.debug(f"Skipping duplicate module '{mod}' already claimed for '{fqcn_prefix}' or an earlier collection.")
+                log.debug(
+                    "Skipping duplicate module '%s' already claimed for '%s' or an earlier collection.",
+                    mod,
+                    fqcn_prefix,
+                )
                 continue
             seen_modules.add(mod)
             unique_mods.append(mod)
@@ -641,7 +645,7 @@ def build_module_patterns(
         if not unique_mods:
             continue
 
-        log.debug(f"Compiled {len(unique_mods)} unique module(s) for '{fqcn_prefix}'.")
+        log.debug("Compiled %s unique module(s) for '%s'.", len(unique_mods), fqcn_prefix)
         alternation = "|".join(re.escape(m) for m in sorted(unique_mods, key=len, reverse=True))
         pattern = re.compile(
             rf"^(?P<indent>[ ]*)(?P<dash>-[ ]+)?(?P<mod>{alternation})(?P<colon>:)(?P<rest>[ \t]*.*$)",
@@ -747,18 +751,18 @@ def discover_yaml_files(paths: list[Path]) -> list[Path]:
     files: list[Path] = []
     for p in paths:
         if not p.exists():
-            log.warning(f"Path does not exist: {p}")
+            log.warning('Path does not exist: %s', p)
             continue
         if p.is_file():
-            log.debug(f"Queued file: {p}")
+            log.debug('Queued file: %s', p)
             files.append(p)
         elif p.is_dir():
             for ext in ("*.yml", "*.yaml"):
                 matched = list(p.rglob(ext))
-                log.debug(f"Found {len(matched)} '{ext}' file(s) under {p}")
+                log.debug("Found %s '%s' file(s) under %s", len(matched), ext, p)
                 files.extend(matched)
         else:
-            log.warning(f"Skipping non-regular path: {p}")
+            log.warning('Skipping non-regular path: %s', p)
     return sorted(set(files))
 
 
@@ -789,12 +793,14 @@ Examples of use:
     )
 
     parser.add_argument(
-        "-v", "--version",
+        "-v",
+        "--version",
         action="version",
         version=f"%(prog)s {__version__} ({__updated__})",
     )
     parser.add_argument(
-        "-L", "--loglevel",
+        "-L",
+        "--loglevel",
         choices=["DEBUG", "INFO", "WARN", "ERROR"],
         default="INFO",
         help="Set log level (default: INFO)",
@@ -824,14 +830,14 @@ Examples of use:
     args = parser.parse_args()
     setup_logging(args.loglevel)
 
-    log.debug(f"Started {__scriptName__} run (apply={args.apply})")
+    log.debug('Started %s run (apply=%s)', __scriptName__, args.apply)
 
     files = discover_yaml_files(args.paths)
     if not files:
         log.error("No YAML files found to process.")
         sys.exit(1)
 
-    log.info(f"Scanning {len(files)} YAML file(s)...")
+    log.info('Scanning %s YAML file(s)...', len(files))
     patterns = build_module_patterns(COLLECTION_MODULES)
     changed_count = 0
 
@@ -839,7 +845,7 @@ Examples of use:
         try:
             original = file_path.read_text(encoding="utf-8")
         except Exception as e:
-            log.error(f"Failed to read {file_path}: {e}")
+            log.error('Failed to read %s: %s', file_path, e)
             sys.exit(1)
 
         updated = transform_text(
@@ -854,24 +860,21 @@ Examples of use:
             if args.apply:
                 try:
                     file_path.write_text(updated, encoding="utf-8")
-                    log.info(f"Updated: {file_path}")
+                    log.info('Updated: %s', file_path)
                 except Exception as e:
-                    log.error(f"Failed to write {file_path}: {e}")
+                    log.error('Failed to write %s: %s', file_path, e)
                     sys.exit(1)
             else:
-                log.info(f"Would update: {file_path}")
+                log.info('Would update: %s', file_path)
         else:
-            log.debug(f"No changes needed: {file_path}")
+            log.debug('No changes needed: %s', file_path)
 
     if not args.apply:
-        log.info(
-            f"Dry run complete: {changed_count} file(s) would be modified. "
-            "Pass --apply to write changes."
-        )
+        log.info('Dry run complete: %s file(s) would be modified. Pass --apply to write changes.', changed_count)
     else:
-        log.info(f"Done: {changed_count} file(s) updated.")
+        log.info('Done: %s file(s) updated.', changed_count)
 
-    log.debug(f"Finished {__scriptName__} run successfully")
+    log.debug('Finished %s run successfully', __scriptName__)
 
 
 if __name__ == "__main__":

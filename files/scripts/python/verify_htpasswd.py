@@ -5,12 +5,13 @@ Verifies that a password hash matches the given username inside a .htpasswd file
 using the native bcrypt engine directly, eliminating unmaintained passlib issues.
 """
 
-import os
-import sys
 import argparse
 import getpass
-from argparse import RawTextHelpFormatter
 import logging
+import os
+import sys
+from argparse import RawTextHelpFormatter
+
 import bcrypt
 
 # Script metadata matching template structure
@@ -38,17 +39,17 @@ def setup_logging(loglevel_str="INFO"):
 
 def verify_htpasswd_credential(filepath, username, password):
     """Verifies credentials against a specified htpasswd file using native bcrypt."""
-    log.info(f"Loading htpasswd file: {filepath}")
+    log.info('Loading htpasswd file: %s', filepath)
     if not os.path.exists(filepath):
-        log.error(f"File not found: {filepath}")
+        log.error('File not found: %s', filepath)
         return False
 
     stored_hash = None
     try:
         # 1. Parse the htpasswd file manually to locate target user
         with open(filepath, 'r', encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
+            for file_line in f:
+                line = file_line.strip()
                 if not line or line.startswith('#'):
                     continue
                 if ':' in line:
@@ -57,11 +58,11 @@ def verify_htpasswd_credential(filepath, username, password):
                         stored_hash = file_hash
                         break
     except Exception as e:
-        log.error(f"Failed to read htpasswd file: {e}")
+        log.error('Failed to read htpasswd file: %s', e)
         return False
 
     if not stored_hash:
-        log.warning(f"User '{username}' not found in file.")
+        log.warning("User '%s' not found in file.", username)
         return False
 
     log.debug("Verifying password hash compatibility...")
@@ -80,14 +81,14 @@ def verify_htpasswd_credential(filepath, username, password):
 
         # 4. Execute check against the raw bytes directly
         if bcrypt.checkpw(encoded_password, stored_hash.encode('utf-8')):
-            log.info(f"Success: Password is correct for user '{username}'.")
+            log.info("Success: Password is correct for user '%s'.", username)
             return True
         else:
-            log.warning(f"Failure: Invalid password for user '{username}'.")
+            log.warning("Failure: Invalid password for user '%s'.", username)
             return False
 
     except Exception as e:
-        log.error(f"Verification error encountered: {e}")
+        log.error('Verification error encountered: %s', e)
         return False
 
 
@@ -103,12 +104,17 @@ Examples of use:
     parser = argparse.ArgumentParser(
         formatter_class=RawTextHelpFormatter,
         description="htpasswd Credential Verification Tool\nValidates user passwords against secure Apache/Nginx htpasswd files.",
-        epilog=prog_usage
+        epilog=prog_usage,
     )
 
     parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__} ({__updated__})")
-    parser.add_argument("-L", "--loglevel", choices=['DEBUG', 'INFO', 'WARN', 'ERROR'], default='INFO',
-                        help="Set log level (default: INFO)")
+    parser.add_argument(
+        "-L",
+        "--loglevel",
+        choices=['DEBUG', 'INFO', 'WARN', 'ERROR'],
+        default='INFO',
+        help="Set log level (default: INFO)",
+    )
 
     parser.add_argument('filepath', help="Path to the .htpasswd target file")
     parser.add_argument('username', nargs='?', default=None, help="Optional: Target account username")

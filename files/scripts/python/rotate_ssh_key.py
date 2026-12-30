@@ -24,7 +24,7 @@ import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Any, Dict, List
 
 import paramiko
 import requests
@@ -50,9 +50,7 @@ def setup_logging(log_level: str = "INFO"):
     """Setup logging with configurable level."""
     numeric_level = getattr(logging, log_level.upper(), logging.INFO)
     logging.basicConfig(
-        level=numeric_level,
-        format="[%(asctime)s] [%(levelname)-8s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S"
+        level=numeric_level, format="[%(asctime)s] [%(levelname)-8s] %(message)s", datefmt="%Y-%m-%d %H:%M:%S"
     )
 
 
@@ -106,13 +104,10 @@ def generate_key_pair(key_path: Path, comment: str, key_type: str = "ed25519", p
 
         enc = serialization.BestAvailableEncryption(passphrase.encode()) if passphrase else serialization.NoEncryption()
         priv_bytes = private_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.OpenSSH,
-            encryption_algorithm=enc
+            encoding=serialization.Encoding.PEM, format=serialization.PrivateFormat.OpenSSH, encryption_algorithm=enc
         )
         pub_bytes = public_key.public_bytes(
-            encoding=serialization.Encoding.OpenSSH,
-            format=serialization.PublicFormat.OpenSSH
+            encoding=serialization.Encoding.OpenSSH, format=serialization.PublicFormat.OpenSSH
         )
         pub_str = pub_bytes.decode().strip() + f" {comment}\n"
 
@@ -121,21 +116,15 @@ def generate_key_pair(key_path: Path, comment: str, key_type: str = "ed25519", p
 
     elif normalized_type == "rsa":
         logger.info("Generating secure 4096-bit RSA key pair...")
-        private_key = rsa.generate_private_key(
-            public_exponent=65537,
-            key_size=4096
-        )
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=4096)
         public_key = private_key.public_key()
 
         enc = serialization.BestAvailableEncryption(passphrase.encode()) if passphrase else serialization.NoEncryption()
         priv_bytes = private_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.OpenSSH,
-            encryption_algorithm=enc
+            encoding=serialization.Encoding.PEM, format=serialization.PrivateFormat.OpenSSH, encryption_algorithm=enc
         )
         pub_bytes = public_key.public_bytes(
-            encoding=serialization.Encoding.OpenSSH,
-            format=serialization.PublicFormat.OpenSSH
+            encoding=serialization.Encoding.OpenSSH, format=serialization.PublicFormat.OpenSSH
         )
         pub_str = pub_bytes.decode().strip() + f" {comment}\n"
 
@@ -145,12 +134,14 @@ def generate_key_pair(key_path: Path, comment: str, key_type: str = "ed25519", p
     elif "mlkem" in normalized_type or "pq" in normalized_type:
         logger.warning("⚠️  %s uses hybrid post-quantum properties. Falling back to system OpenSSH keygen...", key_type)
         import subprocess
+
         try:
             cmd = ["ssh-keygen", "-t", key_type, "-C", comment, "-f", str(key_path), "-N", passphrase or ""]
             subprocess.run(cmd, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         except Exception as e:
-            logger.error("❌ System ssh-keygen failed to compile key type %s. Standard OpenSSH 9.5+ required: %s",
-                         key_type, e)
+            logger.error(
+                "❌ System ssh-keygen failed to compile key type %s. Standard OpenSSH 9.5+ required: %s", key_type, e
+            )
             sys.exit(1)
     else:
         logger.error("❌ Unsupported key type requested: %s", key_type)
@@ -179,7 +170,8 @@ def add_to_github(pub_key_path: Path, token: str, title: str, key_type: str):
     """Add public key to GitHub."""
     if "mlkem" in key_type.lower():
         logger.warning(
-            "⚠️  Skipping GitHub deployment: Native ML-KEM public key validation not universally supported via REST API.")
+            "⚠️  Skipping GitHub deployment: Native ML-KEM public key validation not universally supported via REST API."
+        )
         return
 
     logger.info("🚀 Attempting deployment to GitHub API...")
@@ -188,10 +180,7 @@ def add_to_github(pub_key_path: Path, token: str, title: str, key_type: str):
             key_content = f.read().strip()
 
         data = {"title": title, "key": key_content}
-        headers = {
-            "Authorization": f"token {token}",
-            "Accept": "application/vnd.github.v3+json"
-        }
+        headers = {"Authorization": f"token {token}", "Accept": "application/vnd.github.v3+json"}
 
         r = requests.post("https://api.github.com/user/keys", json=data, headers=headers, timeout=15)
 
@@ -219,7 +208,7 @@ def add_to_bitbucket(pub_key_path: Path, username: str, app_password: str, title
             f"https://api.bitbucket.org/2.0/users/{username}/ssh-keys",
             json=data,
             auth=(username, app_password),
-            timeout=15
+            timeout=15,
         )
 
         if r.status_code in (200, 201):
@@ -232,7 +221,7 @@ def add_to_bitbucket(pub_key_path: Path, username: str, app_password: str, title
 
 def add_to_gitea(pub_key_path: Path, url: str, token: str, title: str):
     """Add public key to a specific Gitea instance via its API."""
-    base_url = url.split("/user/settings/keys")[0].rstrip("/")
+    base_url = url.split("/user/settings/keys", maxsplit=1)[0].rstrip("/")
     api_url = f"{base_url}/api/v1/user/keys"
 
     logger.info("🚀 Attempting deployment to Gitea endpoint: %s", base_url)
@@ -241,11 +230,7 @@ def add_to_gitea(pub_key_path: Path, url: str, token: str, title: str):
             key_content = f.read().strip()
 
         data = {"title": title, "key": key_content, "read_only": False}
-        headers = {
-            "Authorization": f"token {token}",
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-        }
+        headers = {"Authorization": f"token {token}", "Content-Type": "application/json", "Accept": "application/json"}
 
         # verify=False can be added here if dealing with self-signed internal certs
         r = requests.post(api_url, json=data, headers=headers, timeout=15)
@@ -274,13 +259,7 @@ def deploy_to_local_host(host: str, username: str, pub_key_path: Path = None, re
         client = paramiko.SSHClient()
         client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 
-        client.connect(
-            hostname=host,
-            username=username,
-            look_for_keys=True,
-            timeout=15,
-            allow_agent=True
-        )
+        client.connect(hostname=host, username=username, look_for_keys=True, timeout=15, allow_agent=True)
 
         if reset_keys:
             # Overwrite the authorized_keys exclusively with the payload, ensuring safety exclusion
@@ -395,32 +374,54 @@ def main():
 
       # Debug mode
       python3 {SCRIPT_BASENAME} --log-level DEBUG
-            """
+            """,
     )
-    parser.add_argument("-c", "--config", type=Path, default=None,
-                        help=f"Config file path (default: ~/{DEFAULT_CONFIG_NAME})")
-    parser.add_argument("-L", "--log-level",
-                        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
-                        default="INFO",
-                        help="Set logging level (default: INFO)")
-    parser.add_argument("-g", "--generate", action="store_true",
-                        help="Generate a new SSH keypair before deploying")
-    parser.add_argument("-t", "--key-type", default="ed25519",
-                        help="SSH key algorithm type (e.g., ed25519, rsa, mlkem768x25519-sha256). Default: ed25519")
-    parser.add_argument("-C", "--confirm-deployments", action="store_true", default=False,
-                        help="Interactively confirm deployment for each local target host matrix loop (Default: False)")
-    parser.add_argument("-R", "--reset-authorized-keys", action="store_true", default=False,
-                        help="Flush out/clear legacy authorized_keys from host file, retaining ONLY the newly deployed key (Default: False)")
-    parser.add_argument("-U", "--local-users", nargs="*",
-                        help="Space-separated list of target Linux accounts to receive the key (Defaults to active script run user)")
+    parser.add_argument(
+        "-c", "--config", type=Path, default=None, help=f"Config file path (default: ~/{DEFAULT_CONFIG_NAME})"
+    )
+    parser.add_argument(
+        "-L",
+        "--log-level",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        default="INFO",
+        help="Set logging level (default: INFO)",
+    )
+    parser.add_argument("-g", "--generate", action="store_true", help="Generate a new SSH keypair before deploying")
+    parser.add_argument(
+        "-t",
+        "--key-type",
+        default="ed25519",
+        help="SSH key algorithm type (e.g., ed25519, rsa, mlkem768x25519-sha256). Default: ed25519",
+    )
+    parser.add_argument(
+        "-C",
+        "--confirm-deployments",
+        action="store_true",
+        default=False,
+        help="Interactively confirm deployment for each local target host matrix loop (Default: False)",
+    )
+    parser.add_argument(
+        "-R",
+        "--reset-authorized-keys",
+        action="store_true",
+        default=False,
+        help="Flush out/clear legacy authorized_keys from host file, retaining ONLY the newly deployed key (Default: False)",
+    )
+    parser.add_argument(
+        "-U",
+        "--local-users",
+        nargs="*",
+        help="Space-separated list of target Linux accounts to receive the key (Defaults to active script run user)",
+    )
     parser.add_argument("--name", help="Base name for key (e.g. `id_ed25519` or `id_rsa`)")
     parser.add_argument("--comment", help="Key comment content")
     parser.add_argument("--passphrase", action="store_true", help="Prompt for passphrase (only used if generating)")
     parser.add_argument("--github-token", help="GitHub Personal Access Token")
     parser.add_argument("--bitbucket-user", help="Bitbucket User ID")
     parser.add_argument("--bitbucket-pass", help="Bitbucket API Token / Password")
-    parser.add_argument("--gitea-endpoints", nargs="*",
-                        help="Gitea entries. Config uses dict format; CLI uses 'url:token' format.")
+    parser.add_argument(
+        "--gitea-endpoints", nargs="*", help="Gitea entries. Config uses dict format; CLI uses 'url:token' format."
+    )
     parser.add_argument("--local-hosts", nargs="*", help="List of target systems")
     parser.add_argument("--no-backup", action="store_true", help="Skip backup of old keys (only used if generating)")
 
@@ -505,8 +506,11 @@ def main():
 
     if args.local_hosts:
         has_deployments = True
-        logger.info("Found %d host targets and %d account targets. Processing grid deployment...",
-                    len(args.local_hosts), len(args.local_users))
+        logger.info(
+            "Found %d host targets and %d account targets. Processing grid deployment...",
+            len(args.local_hosts),
+            len(args.local_users),
+        )
 
         for host in args.local_hosts:
             for user in args.local_users:
@@ -515,12 +519,14 @@ def main():
                         logger.info("Skipping target instance: %s@%s", user, host)
                         continue
 
-                deploy_to_local_host(host, username=user, pub_key_path=pub_key_path,
-                                     reset_keys=args.reset_authorized_keys)
+                deploy_to_local_host(
+                    host, username=user, pub_key_path=pub_key_path, reset_keys=args.reset_authorized_keys
+                )
 
     if not has_deployments:
         logger.warning(
-            "⚠️  No endpoints (GitHub, Bitbucket, Gitea, or local_hosts) were discovered or evaluated for execution.")
+            "⚠️  No endpoints (GitHub, Bitbucket, Gitea, or local_hosts) were discovered or evaluated for execution."
+        )
 
     logger.info("")
     logger.info("🎉 Task completion routine finalized successfully.")

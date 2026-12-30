@@ -200,8 +200,7 @@ import os
 
 import testinfra.utils.ansible_runner
 
-testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(
-    os.environ['MOLECULE_INVENTORY_FILE']).get_hosts('all')
+testinfra_hosts = testinfra.utils.ansible_runner.AnsibleRunner(os.environ['MOLECULE_INVENTORY_FILE']).get_hosts('all')
 
 
 def test_is_docker_installed(host):
@@ -214,7 +213,6 @@ def test_run_hello_world_container_successfully(host):
     hello_world_ran = host.run("docker run hello-world")
 
     assert 'Hello from Docker!' in hello_world_ran.stdout
-
 ```
 
 Testinfra is a plugin to the pytest test engine. It provides a pytest fixture named host. In order to be able to use the `host` fixture **we only need to declare it as an argument of our test functions**. The host fixture provides the [Testinfra Modules](https://testinfra.readthedocs.io/en/latest/modules.html) that are quite powerful in terms of testing infrastructure state. For example, we can assert if [files are in a certain state](https://testinfra.readthedocs.io/en/latest/modules.html#file) , whether a [service is running](https://testinfra.readthedocs.io/en/latest/modules.html#service) or if certain [sockets are in use](https://testinfra.readthedocs.io/en/latest/modules.html#socket) . In our example, we want to know whether the package `docker-ce` was installed successfully. Therefore we use the [Package module](https://testinfra.readthedocs.io/en/latest/modules.html#package) with `host.package('docker-ce')` and assert on its `is_installed` function.
@@ -225,7 +223,6 @@ To run the Docker _hello-world_ container, we leverage the host fixtures `run` f
 
 ```python
 assert 'Hello from Docker!' in hello_world_ran.stdout
-
 ```
 
 If you want to comprehend the whole process, simply add the Testinfra code to your generated `molecule/default/tests/test_default.py`. Now we should have everything put together to run our test case with `molecule verify`. It should fail:

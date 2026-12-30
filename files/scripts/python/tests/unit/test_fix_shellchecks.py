@@ -2,7 +2,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from fix_shellchecks import (
     DEFAULT_ISSUES_LOG_PATH,
     DEFAULT_SC2086_SKIP_VARS,
@@ -112,9 +111,7 @@ class TestPathNormalizationAndApplyRescan:
 
     def test_handled_rule_dir_report_uses_normalized_relative_paths(self, tmp_path: Path):
         """Tests that directory summary report renders repo-relative paths rather than full paths."""
-        full_file = str(
-            tmp_path / "roles/bootstrap_linux_core/files/scripts/backups/fwbackup.sh"
-        )
+        full_file = str(tmp_path / "roles/bootstrap_linux_core/files/scripts/backups/fwbackup.sh")
         counts = build_handled_rule_dir_counts(
             rule_edit_records=[("SC1090", full_file, 2)],
             handled_rules=["SC1090"],
@@ -167,9 +164,7 @@ class TestPathNormalizationAndApplyRescan:
         assert exit_code == 0
         assert len(scan_calls) == 2
         assert log_path.read_text(encoding="utf-8") == ""
-        assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in script_path.read_text(
-            encoding="utf-8"
-        )
+        assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in script_path.read_text(encoding="utf-8")
         captured = capsys.readouterr()
         assert "Parsed 0 ShellCheck finding(s) across 0 file(s):" in captured.out
 
@@ -432,10 +427,7 @@ class TestSc2010Sc2166AndSc2226Handlers:
         )
         updated_or, count_or = apply_edits_to_content(content_or, handler(f_or))
         assert count_or == 1
-        assert (
-            updated_or.splitlines(keepends=True)[9]
-            == 'if [ -z "$BACKUPDEST" ] || [ -z "$DOMAIN" ]; then\n'
-        )
+        assert updated_or.splitlines(keepends=True)[9] == 'if [ -z "$BACKUPDEST" ] || [ -z "$DOMAIN" ]; then\n'
 
         line_and = '[ "$APPVEYOR" -a "$CI" ] && rolesdir="/etc/ansible/roles"\n'
         content_and = "".join("\n" for _ in range(6)) + line_and
@@ -509,10 +501,7 @@ class TestSc2061Handler:
         )
         updated_pem, count_pem = apply_edits_to_content(line_pem, handler(f_pem))
         assert count_pem == 1
-        assert (
-            updated_pem
-            == 'ROOT_CERT=$(find "${CACERTS_SRC}"/ -name "cert*.pem" | sort -nr | head -1)\n'
-        )
+        assert updated_pem == 'ROOT_CERT=$(find "${CACERTS_SRC}"/ -name "cert*.pem" | sort -nr | head -1)\n'
 
 
 class TestSc2086Handler:
@@ -598,9 +587,7 @@ class TestSc2155Handler:
             rule="SC2155",
             message="Declare and assign separately to avoid masking return values.",
         )
-        updated_local, count_local = apply_edits_to_content(
-            f_local.src_line, handler(f_local)
-        )
+        updated_local, count_local = apply_edits_to_content(f_local.src_line, handler(f_local))
         assert count_local == 2
         assert updated_local == "    local DATE\n    DATE=$(date +%Y%m%d)\n"
 
@@ -613,14 +600,9 @@ class TestSc2155Handler:
             rule="SC2155",
             message="Declare and assign separately to avoid masking return values.",
         )
-        updated_ro, count_ro = apply_edits_to_content(
-            f_readonly.src_line, handler(f_readonly)
-        )
+        updated_ro, count_ro = apply_edits_to_content(f_readonly.src_line, handler(f_readonly))
         assert count_ro == 2
-        assert (
-            updated_ro
-            == '  readonly content\n  content="$(cat "$template")"\n'
-        )
+        assert updated_ro == '  readonly content\n  content="$(cat "$template")"\n'
 
     def test_skips_multi_assignment_lines_safely(self, caplog):
         """Tests that multi-assignment lines like `local a=$(x) b=$(y)` are skipped."""
@@ -670,9 +652,7 @@ class TestSc2181AndSc1091Handlers:
         assert "preceding command context is outside the line" in caplog.text
         assert "compound condition with &&/|| requires manual review" in caplog.text
 
-    def test_sc1091_handler_inserts_directive_for_dynamic_and_static_sources(
-        self, tmp_path: Path
-    ):
+    def test_sc1091_handler_inserts_directive_for_dynamic_and_static_sources(self, tmp_path: Path):
         """Tests that SC1091 converts '.' to 'source' and inserts # shellcheck source=... above statements."""
         handler = make_sc1091_handler(base_dir=tmp_path)
 
@@ -746,9 +726,7 @@ class TestSc2006AndSc2164Handlers:
             rule="SC2006",
             message="Use $(...) notation instead of legacy backticks `...`.",
         )
-        updated_single, count_single = apply_edits_to_content(
-            content_single, handler(f_single)
-        )
+        updated_single, count_single = apply_edits_to_content(content_single, handler(f_single))
         assert count_single == 1
         assert updated_single.splitlines(keepends=True)[20] == (
             '  LATEST=$(docker inspect --format "{{.Id}}" "${IMAGE}")\n'
@@ -774,9 +752,7 @@ class TestSc2006AndSc2164Handlers:
             rule="SC2006",
             message="Use $(...) notation instead of legacy backticks `...`.",
         )
-        updated_multi, count_multi = apply_edits_to_content(
-            content_multi, handler(f_uid) + handler(f_gid)
-        )
+        updated_multi, count_multi = apply_edits_to_content(content_multi, handler(f_uid) + handler(f_gid))
         assert count_multi == 2
         assert updated_multi.splitlines(keepends=True)[2] == (
             '    echo "awx:x:$(id -u):$(id -g):,,,:/var/lib/awx:/bin/bash" >> /tmp/passwd\n'
@@ -829,10 +805,7 @@ class TestSc2006AndSc2164Handlers:
         )
         updated_cd, count_cd = apply_edits_to_content(content_cd, handler(f_cd))
         assert count_cd == 1
-        assert (
-            updated_cd.splitlines(keepends=True)[320]
-            == '    cd "${ENV_DIR}"/ || exit\n'
-        )
+        assert updated_cd.splitlines(keepends=True)[320] == '    cd "${ENV_DIR}"/ || exit\n'
 
         line_cond = "[ -f tests/test.yml ] && cd tests\n"
         content_cond = "".join("\n" for _ in range(26)) + line_cond
@@ -847,10 +820,7 @@ class TestSc2006AndSc2164Handlers:
         )
         updated_cond, count_cond = apply_edits_to_content(content_cond, handler(f_cond))
         assert count_cond == 1
-        assert (
-            updated_cond.splitlines(keepends=True)[26]
-            == "[ -f tests/test.yml ] && cd tests || exit\n"
-        )
+        assert updated_cond.splitlines(keepends=True)[26] == "[ -f tests/test.yml ] && cd tests || exit\n"
 
     def test_sc2164_skips_already_guarded_cd(self):
         """Tests that cd commands already guarded with || or && are skipped."""
@@ -916,10 +886,7 @@ class TestAdditionalRuleHandlers:
         content_2088 = "".join("\n" for _ in range(24)) + 'VAULTPASS_FILEPATH="~/.vault_pass"\n'
         updated_2088, c2088 = apply_edits_to_content(content_2088, h2088(f2088))
         assert c2088 == 1
-        assert (
-            updated_2088.splitlines(keepends=True)[24]
-            == 'VAULTPASS_FILEPATH="$HOME/.vault_pass"\n'
-        )
+        assert updated_2088.splitlines(keepends=True)[24] == 'VAULTPASS_FILEPATH="$HOME/.vault_pass"\n'
 
     def test_sc2068_sc2145_sc2162_sc2231_sc2235_and_sc2269_handlers(self):
         u2068, c2068 = apply_edits_to_content(
@@ -958,11 +925,7 @@ class TestAdditionalRuleHandlers:
 
         u2162, c2162 = apply_edits_to_content(
             "while read x v; do\n",
-            make_sc2162_handler()(
-                ShellCheckFinding(
-                    "install.sh", 1, "while read x v; do\n", 11, 3, "SC2162", ""
-                )
-            ),
+            make_sc2162_handler()(ShellCheckFinding("install.sh", 1, "while read x v; do\n", 11, 3, "SC2162", "")),
         )
         assert c2162 == 1
         assert u2162 == "while read -r x v; do\n"
@@ -1057,10 +1020,7 @@ class TestApplyEdits:
 
         updated, count = apply_edits_to_content(src, spans)
         assert count == 3
-        assert (
-            updated
-            == '    docker cp "${CONTAINER_NAME}":"${HTTPD_LOG_FILE}" "${FETCHED_LOG_FILE}"\n'
-        )
+        assert updated == '    docker cp "${CONTAINER_NAME}":"${HTTPD_LOG_FILE}" "${FETCHED_LOG_FILE}"\n'
 
     def test_deduplicates_identical_spans(self):
         """Tests that duplicate EditSpan entries do not apply a replacement twice."""
@@ -1121,9 +1081,7 @@ class TestApplyEdits:
         script_abs.parent.mkdir(parents=True)
         script_abs.write_text(SAMPLE_SCRIPT_CONTENT, encoding="utf-8")
 
-        registry = create_default_registry(
-            rules=["SC2086"], skip_vars=DEFAULT_SC2086_SKIP_VARS
-        )
+        registry = create_default_registry(rules=["SC2086"], skip_vars=DEFAULT_SC2086_SKIP_VARS)
         edits = parse_shellcheck_output(SAMPLE_SC2086_LOG_ANSI, registry=registry)
 
         files_changed, total_edits = process_edits(edits, write=False, base_dir=tmp_path)
@@ -1137,10 +1095,7 @@ class TestApplyEdits:
 
         new_content = script_abs.read_text(encoding="utf-8")
         assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in new_content
-        assert (
-            'docker cp "${CONTAINER_NAME}":"${HTTPD_LOG_FILE}" "${FETCHED_LOG_FILE}"'
-            in new_content
-        )
+        assert 'docker cp "${CONTAINER_NAME}":"${HTTPD_LOG_FILE}" "${FETCHED_LOG_FILE}"' in new_content
         assert "${cmd}" in new_content
 
 
@@ -1168,9 +1123,7 @@ class TestCliAndSkipConfiguration:
         )
         assert cleared == {"ONLY_THIS"}
 
-    def test_prompt_generate_log_interactive_and_flags(
-        self, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_prompt_generate_log_interactive_and_flags(self, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.setattr("sys.stdin.isatty", lambda: True)
         monkeypatch.setattr("builtins.input", lambda _: "y")
         assert prompt_generate_log(DEFAULT_ISSUES_LOG_PATH) is True
@@ -1179,14 +1132,9 @@ class TestCliAndSkipConfiguration:
         assert prompt_generate_log(DEFAULT_ISSUES_LOG_PATH) is False
 
         assert prompt_generate_log(DEFAULT_ISSUES_LOG_PATH, assume_yes=True) is True
-        assert (
-            prompt_generate_log(DEFAULT_ISSUES_LOG_PATH, assume_yes=True, no_prompt=True)
-            is False
-        )
+        assert prompt_generate_log(DEFAULT_ISSUES_LOG_PATH, assume_yes=True, no_prompt=True) is False
 
-    def test_cli_main_generates_missing_log_when_confirmed(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_cli_main_generates_missing_log_when_confirmed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.chdir(tmp_path)
 
         script_path = tmp_path / "files/scripts/sample.sh"
@@ -1200,23 +1148,15 @@ class TestCliAndSkipConfiguration:
             stdout = SAMPLE_SC2086_LOG_ANSI
             stderr = ""
 
-        with (
-            patch("fix_shellchecks.prompt_generate_log", return_value=True) as mock_prompt,
-            patch(
-                "fix_shellchecks.subprocess.run", return_value=FakeCompletedProcess()
-            ) as mock_run,
-        ):
-            exit_code = main(
-                [str(missing_log), "--scan-paths", "files/scripts/sample.sh", "-w"]
-            )
+        with patch("fix_shellchecks.prompt_generate_log", return_value=True) as mock_prompt:
+            with patch("fix_shellchecks.subprocess.run", return_value=FakeCompletedProcess()) as mock_run:
+                exit_code = main([str(missing_log), "--scan-paths", "files/scripts/sample.sh", "-w"])
 
         assert exit_code == 0
         mock_prompt.assert_called_once()
         assert mock_run.call_count == 2
         assert missing_log.is_file()
-        assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in script_path.read_text(
-            encoding="utf-8"
-        )
+        assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in script_path.read_text(encoding="utf-8")
 
     def test_cli_main_generates_missing_log_with_handled_rules_enabled(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -1240,13 +1180,9 @@ class TestCliAndSkipConfiguration:
             captured_cmds.append(cmd)
             return FakeCompletedProcess()
 
-        with (
-            patch("fix_shellchecks.prompt_generate_log", return_value=True),
-            patch("fix_shellchecks.subprocess.run", side_effect=_fake_run),
-        ):
-            exit_code = main(
-                [str(missing_log), "--scan-paths", "files/scripts/sample.sh"]
-            )
+        with patch("fix_shellchecks.prompt_generate_log", return_value=True):
+            with patch("fix_shellchecks.subprocess.run", side_effect=_fake_run):
+                exit_code = main([str(missing_log), "--scan-paths", "files/scripts/sample.sh"])
 
         assert exit_code == 0
         assert len(captured_cmds) == 1
@@ -1256,20 +1192,18 @@ class TestCliAndSkipConfiguration:
         captured_cmds.clear()
         missing_log.unlink()
 
-        with (
-            patch("fix_shellchecks.prompt_generate_log", return_value=True),
-            patch("fix_shellchecks.subprocess.run", side_effect=_fake_run),
-        ):
-            exit_code = main(
-                [
-                    str(missing_log),
-                    "--scan-paths",
-                    "files/scripts/sample.sh",
-                    "--enable-rule",
-                    "SC2086",
-                    "--use-rc",
-                ]
-            )
+        with patch("fix_shellchecks.prompt_generate_log", return_value=True):
+            with patch("fix_shellchecks.subprocess.run", side_effect=_fake_run):
+                exit_code = main(
+                    [
+                        str(missing_log),
+                        "--scan-paths",
+                        "files/scripts/sample.sh",
+                        "--enable-rule",
+                        "SC2086",
+                        "--use-rc",
+                    ]
+                )
 
         assert exit_code == 0
         assert len(captured_cmds) == 1
@@ -1278,9 +1212,7 @@ class TestCliAndSkipConfiguration:
         enable_idx = captured_cmds[0].index("--enable")
         assert captured_cmds[0][enable_idx + 1] == "SC2086"
 
-    def test_cli_main_end_to_end_with_log_file(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_cli_main_end_to_end_with_log_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """Tests full CLI execution reading a ShellCheck log and writing fixes."""
         monkeypatch.chdir(tmp_path)
 
@@ -1297,14 +1229,9 @@ class TestCliAndSkipConfiguration:
 
         updated = script_path.read_text(encoding="utf-8")
         assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in updated
-        assert (
-            'docker cp "${CONTAINER_NAME}":"${HTTPD_LOG_FILE}" "${FETCHED_LOG_FILE}"'
-            in updated
-        )
+        assert 'docker cp "${CONTAINER_NAME}":"${HTTPD_LOG_FILE}" "${FETCHED_LOG_FILE}"' in updated
 
-    def test_cli_main_no_quote_all_on_line_flag(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_cli_main_no_quote_all_on_line_flag(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """Tests --no-quote-all-on-line falls back to single-variable quoting."""
         monkeypatch.chdir(tmp_path)
 
@@ -1315,9 +1242,7 @@ class TestCliAndSkipConfiguration:
         log_path = tmp_path / ".shellcheck-issues.txt"
         log_path.write_text(SAMPLE_SC2086_LOG_ANSI, encoding="utf-8")
 
-        exit_code = main(
-            [str(log_path), "-w", "--no-quote-all-on-line", "--rules", "SC2086"]
-        )
+        exit_code = main([str(log_path), "-w", "--no-quote-all-on-line", "--rules", "SC2086"])
         assert exit_code == 0
 
         updated = script_path.read_text(encoding="utf-8")
@@ -1330,9 +1255,7 @@ class TestCliAndSkipConfiguration:
             exit_code = main([str(missing)])
         assert exit_code == 1
 
-    def test_cli_main_run_shellcheck_mode(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_cli_main_run_shellcheck_mode(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         """Tests --run-shellcheck mode using mocked subprocess output."""
         monkeypatch.chdir(tmp_path)
 
@@ -1345,25 +1268,19 @@ class TestCliAndSkipConfiguration:
             stdout = SAMPLE_SC2086_LOG_ANSI
             stderr = ""
 
-        with patch(
-            "fix_shellchecks.subprocess.run", return_value=FakeCompletedProcess()
-        ) as mock_run:
+        with patch("fix_shellchecks.subprocess.run", return_value=FakeCompletedProcess()) as mock_run:
             exit_code = main(["files/scripts/sample.sh", "--run-shellcheck", "-w"])
 
         assert exit_code == 0
         mock_run.assert_called_once()
-        assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in script_path.read_text(
-            encoding="utf-8"
-        )
+        assert 'if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then' in script_path.read_text(encoding="utf-8")
 
 
 class TestDotSourceAndDisableDirectives:
     def test_sc1091_converts_dot_to_source_and_adds_directive(self, tmp_path: Path):
         script_path = tmp_path / "files/scripts/rename/rename-wrapper.sh"
         script_path.parent.mkdir(parents=True)
-        script_path.write_text(
-            "#!/usr/bin/env bash\n. ../utils.sh\necho ok\n", encoding="utf-8"
-        )
+        script_path.write_text("#!/usr/bin/env bash\n. ../utils.sh\necho ok\n", encoding="utf-8")
 
         log_text = (
             "In files/scripts/rename/rename-wrapper.sh line 2:\n"
@@ -1411,18 +1328,14 @@ class TestDotSourceAndDisableDirectives:
             ),
         ]
 
-        disable_edits = build_disable_edits_for_findings(
-            findings, {"demo.sh": content}
-        )
+        disable_edits = build_disable_edits_for_findings(findings, {"demo.sh": content})
         updated, count = apply_edits_to_content(content, disable_edits["demo.sh"])
 
         assert count == 2
         assert "# shellcheck disable=SC2086,SC2181\n" in updated
         assert "# shellcheck disable=SC2155\nlocal foo=$(bar)\n" in updated
 
-    def test_cli_disable_unhandled_flag_in_dry_run_and_write(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ):
+    def test_cli_disable_unhandled_flag_in_dry_run_and_write(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         monkeypatch.chdir(tmp_path)
         script_path = tmp_path / "files/scripts/sample.sh"
         script_path.parent.mkdir(parents=True)
@@ -1440,15 +1353,11 @@ class TestDotSourceAndDisableDirectives:
 
         # Dry-run leaves file untouched
         assert main([str(log_path), "--disable-unhandled"]) == 0
-        assert "# shellcheck disable=SC2181" not in script_path.read_text(
-            encoding="utf-8"
-        )
+        assert "# shellcheck disable=SC2181" not in script_path.read_text(encoding="utf-8")
 
         # Write mode applies directive
         assert main([str(log_path), "--disable-unhandled", "-w"]) == 0
-        assert "# shellcheck disable=SC2181\nif [ $? -ne 0 ]; then" in script_path.read_text(
-            encoding="utf-8"
-        )
+        assert "# shellcheck disable=SC2181\nif [ $? -ne 0 ]; then" in script_path.read_text(encoding="utf-8")
 
 
 class TestUsageAndReachabilityHandlers:
@@ -1496,13 +1405,7 @@ class TestUsageAndReachabilityHandlers:
         assert "Skipping SC2034" in caplog.text
 
     def test_suppress_rules_filters_disable_directives_to_sc2034(self):
-        content = (
-            "#!/usr/bin/env bash\n"
-            'DATE="$(date +%Y%m%d%H%M%S)"\n'
-            "if [ $? -ne 0 ]; then\n"
-            "  true\n"
-            "fi\n"
-        )
+        content = "#!/usr/bin/env bash\nDATE=\"$(date +%Y%m%d%H%M%S)\"\nif [ $? -ne 0 ]; then\n  true\nfi\n"
         findings = [
             ShellCheckFinding(
                 filepath="demo.sh",
@@ -1524,9 +1427,7 @@ class TestUsageAndReachabilityHandlers:
             ),
         ]
 
-        disable_edits = build_disable_edits_for_findings(
-            findings, {"demo.sh": content}, suppress_rules=["SC2034"]
-        )
+        disable_edits = build_disable_edits_for_findings(findings, {"demo.sh": content}, suppress_rules=["SC2034"])
         updated, count = apply_edits_to_content(content, disable_edits["demo.sh"])
 
         assert count == 1

@@ -99,6 +99,8 @@ Create a simple test script to verify LDAP still works from Python (it should):
 ```python
 #!/usr/bin/env python
 import ldap
+
+
 def authenticate(address, username, password):
     conn = ldap.initialize('ldap://' + address)
     conn.protocol_version = 3
@@ -293,6 +295,8 @@ You have to initialize the server again to bind again.
 ```python
 #!/usr/bin/env python
 import ldap
+
+
 def authenticate(address, username, password):
     conn = ldap.initialize('ldap://' + address)
     conn.protocol_version = 3

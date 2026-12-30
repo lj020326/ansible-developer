@@ -60,18 +60,12 @@ DEFAULT_SC2086_SKIP_VARS: Set[str] = {
 
 ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;]*m")
 FILE_HEADER_RE = re.compile(r"^In (.+?) line (\d+):\s*$")
-CARET_LINE_RE = re.compile(
-    r"^(\s*)(\^[-^~]*\^?)\s+(SC\d{4})(?:\s+\((error|warning|info|style)\))?\b"
-)
+CARET_LINE_RE = re.compile(r"^(\s*)(\^[-^~]*\^?)\s+(SC\d{4})(?:\s+\((error|warning|info|style)\))?\b")
 # Supports named variables ($FOO, ${FOO}) and positional/numeric parameters ($1, ${1})
 # noinspection RegExpRedundantEscape
-VAR_EXPANSION_RE = re.compile(
-    r"\$\{(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)\}|\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9])"
-)
+VAR_EXPANSION_RE = re.compile(r"\$\{(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)\}|\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9])")
 
-_VAR_TOKEN_PAT = (
-    r"(?:\$\{(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)\}|\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]))"
-)
+_VAR_TOKEN_PAT = r"(?:\$\{(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]+)\}|\$(?:[A-Za-z_][A-Za-z0-9_]*|[0-9]))"
 
 ECHO_OR_PRINTF_SED_RE = re.compile(
     rf"""
@@ -87,22 +81,14 @@ ECHO_OR_PRINTF_SED_RE = re.compile(
 )
 
 # noinspection RegExpRedundantEscape
-SED_VAR_NAME_RE = re.compile(
-    r"\$\{([A-Za-z_][A-Za-z0-9_]*|[0-9]+)\}|\$([A-Za-z_][A-Za-z0-9_]*|[0-9])"
-)
+SED_VAR_NAME_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*|[0-9]+)\}|\$([A-Za-z_][A-Za-z0-9_]*|[0-9])")
 SED_REGEX_META_RE = re.compile(r"[.*+?\[\](){}^$|\\]")
-FIND_NAME_ARG_RE = re.compile(
-    r"(?:-name|-iname|-path|-ipath|-wholename|-iwholename)\s+(?P<pattern>(?:[^\s|;&()]+)+)"
-)
-SOURCE_STMT_RE = re.compile(
-    r"^(?P<indent>[ \t]*)(?P<cmd>\.|source)(?P<sep>[ \t]+)(?P<target>.+?)\s*$"
-)
+FIND_NAME_ARG_RE = re.compile(r"(?:-name|-iname|-path|-ipath|-wholename|-iwholename)\s+(?P<pattern>(?:[^\s|;&()]+)+)")
+SOURCE_STMT_RE = re.compile(r"^(?P<indent>[ \t]*)(?P<cmd>\.|source)(?P<sep>[ \t]+)(?P<target>.+?)\s*$")
 DISABLE_DIRECTIVE_RE = re.compile(
     r"^(?P<indent>[ \t]*)#[ \t]*shellcheck[ \t]+disable=(?P<codes>[^\r\n#]+?)(?P<tail>[ \t]*(?:#.*)?)$"
 )
-SHELLCHECK_SOURCE_DIRECTIVE_RE = re.compile(
-    r"^[ \t]*#[ \t]*shellcheck[ \t]+source="
-)
+SHELLCHECK_SOURCE_DIRECTIVE_RE = re.compile(r"^[ \t]*#[ \t]*shellcheck[ \t]+source=")
 SC_CODE_RE = re.compile(r"\bSC\d{4}\b", re.IGNORECASE)
 DOLLAR_Q_RE = re.compile(r"\$\{\?\s*\}|\$\?")
 SC2155_DECL_ASSIGN_RE = re.compile(
@@ -110,19 +96,11 @@ SC2155_DECL_ASSIGN_RE = re.compile(
 )
 SC2004_ARITH_BRACE_VAR_RE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
 _SC2268_VAR_PAT = r"(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*)"
-_SC2268_TERM_PAT = (
-    rf'(?:"x(?:{_SC2268_VAR_PAT})?"|\'x(?:{_SC2268_VAR_PAT})?\'|x(?:{_SC2268_VAR_PAT})?)'
-)
-SC2268_COMPARISON_RE = re.compile(
-    rf"(?P<lhs>{_SC2268_TERM_PAT})\s+(?P<op>!=|==?)\s+(?P<rhs>{_SC2268_TERM_PAT})"
-)
-SC2164_CD_STMT_RE = re.compile(
-    r"\bcd(?=\s|$)(?P<args>(?:[ \t]+(?:[^ \t\r\n#;&|]+|\"[^\"]*\"|'[^']*'))*)"
-)
+_SC2268_TERM_PAT = rf'(?:"x(?:{_SC2268_VAR_PAT})?"|\'x(?:{_SC2268_VAR_PAT})?\'|x(?:{_SC2268_VAR_PAT})?)'
+SC2268_COMPARISON_RE = re.compile(rf"(?P<lhs>{_SC2268_TERM_PAT})\s+(?P<op>!=|==?)\s+(?P<rhs>{_SC2268_TERM_PAT})")
+SC2164_CD_STMT_RE = re.compile(r"\bcd(?=\s|$)(?P<args>(?:[ \t]+(?:[^ \t\r\n#;&|]+|\"[^\"]*\"|'[^']*'))*)")
 SC2166_TEST_BRACKET_RE = re.compile(r"\[(?P<body>[^\[\]\r\n]+?)\]")
-SC2166_LOGIC_OP_RE = re.compile(
-    r"(?P<ws_before>[ \t]+)(?P<op>-o|-a)(?P<ws_after>[ \t]+)"
-)
+SC2166_LOGIC_OP_RE = re.compile(r"(?P<ws_before>[ \t]+)(?P<op>-o|-a)(?P<ws_after>[ \t]+)")
 SC2226_LN_CMD_RE = re.compile(
     r"""
     \bln(?=\s|$)
@@ -140,9 +118,7 @@ SC2088_QUOTED_TILDE_RE = re.compile(r'"~(?P<rest>/[^"\r\n]*)"')
 SC2088_UNQUOTED_TILDE_RE = re.compile(r"(?<![A-Za-z0-9_./-])~(?P<rest>/[^\s\"';&|)]*)")
 SC2145_ARRAY_AT_IN_QUOTES_RE = re.compile(r"\$\{(?P<name>[A-Za-z_][A-Za-z0-9_]*)\[@\]\}")
 SC2162_READ_CMD_RE = re.compile(r"(?<![A-Za-z0-9_-])read(?=[ \t]+)")
-SC2231_FOR_GLOB_RE = re.compile(
-    r"\bfor\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+(?P<items>[^\r\n;]+?)(?=\s*;\s*do\b|\s*$)"
-)
+SC2231_FOR_GLOB_RE = re.compile(r"\bfor\s+[A-Za-z_][A-Za-z0-9_]*\s+in\s+(?P<items>[^\r\n;]+?)(?=\s*;\s*do\b|\s*$)")
 SC2235_PAREN_GROUP_RE = re.compile(r"\((?P<body>[^()\r\n]+?)\)")
 SC2269_SELF_ASSIGN_LINE_RE = re.compile(
     r"^(?P<indent>[ \t]*)(?:export\s+|local\s+|typeset\s+)?(?P<var>[A-Za-z_][A-Za-z0-9_]*)=[\"']?\$(?:\{(?P=var)\}|(?P=var))[\"']?[ \t]*(?:#.*)?(?P<eol>\r?\n?)$"
@@ -481,14 +457,8 @@ def _find_unquoted_command_sub_ranges(line: str) -> List[Tuple[int, int]]:
             cmd_start = idx
             cmd_end = scan
             already_quoted = (
-                (
-                    cmd_start > 0
-                    and line[cmd_start - 1] == '"'
-                    and cmd_end < length
-                    and line[cmd_end] == '"'
-                )
-                or _is_inside_any_span(cmd_start, cmd_end, double_spans)
-            )
+                cmd_start > 0 and line[cmd_start - 1] == '"' and cmd_end < length and line[cmd_end] == '"'
+            ) or _is_inside_any_span(cmd_start, cmd_end, double_spans)
             if not already_quoted:
                 spans.append((cmd_start, cmd_end))
             idx = cmd_end
@@ -499,9 +469,7 @@ def _find_unquoted_command_sub_ranges(line: str) -> List[Tuple[int, int]]:
     return spans
 
 
-def _is_inside_any_span(
-    start: int, end: int, spans: Sequence[Tuple[int, int]]
-) -> bool:
+def _is_inside_any_span(start: int, end: int, spans: Sequence[Tuple[int, int]]) -> bool:
     """Returns True if [start, end) falls completely within any (span_start, span_end) range."""
     for span_start, span_end in spans:
         if start >= span_start and end <= span_end:
@@ -595,19 +563,10 @@ def make_sc1091_handler(
 
         if insert_source_directive:
             unquoted = _strip_matching_quotes(raw_target)
-            has_dynamic_ref = (
-                "$" in unquoted
-                or "`" in unquoted
-                or "*" in unquoted
-                or "?" in unquoted
-            )
+            has_dynamic_ref = "$" in unquoted or "`" in unquoted or "*" in unquoted or "?" in unquoted
             source_target = "/dev/null"
             if not has_dynamic_ref and unquoted:
-                script_path = (
-                    (base_dir / finding.filepath)
-                    if base_dir
-                    else Path(finding.filepath)
-                )
+                script_path = (base_dir / finding.filepath) if base_dir else Path(finding.filepath)
                 resolved_candidate = script_path.parent / unquoted
                 if resolved_candidate.is_file() or unquoted.startswith(".."):
                     source_target = unquoted
@@ -678,12 +637,7 @@ def make_sc2001_handler() -> RuleHandler:
             start = match.start()
             end = match.end()
             # If wrapped directly as $(<pipeline>), replace the whole $(...) expansion
-            if (
-                start >= 2
-                and src_line[start - 2 : start] == "$("
-                and end < len(src_line)
-                and src_line[end] == ")"
-            ):
+            if start >= 2 and src_line[start - 2 : start] == "$(" and end < len(src_line) and src_line[end] == ")":
                 start -= 2
                 end += 1
                 replacement = f'"{param_expr}"'
@@ -846,16 +800,12 @@ def make_sc2007_handler() -> RuleHandler:
 
 def make_sc2010_handler() -> RuleHandler:
     """Conservative handler for SC2010 ("Don't use ls | grep")."""
-    return _make_conservative_skip_handler(
-        "SC2010", "ls/grep loop or glob rewrite requires manual review"
-    )
+    return _make_conservative_skip_handler("SC2010", "ls/grep loop or glob rewrite requires manual review")
 
 
 def make_sc2034_handler() -> RuleHandler:
     """Conservative handler for SC2034 ("... appears unused")."""
-    return _make_conservative_skip_handler(
-        "SC2034", "unused variable may be external/indirect/side-effecting"
-    )
+    return _make_conservative_skip_handler("SC2034", "unused variable may be external/indirect/side-effecting")
 
 
 def make_sc2046_handler() -> RuleHandler:
@@ -971,9 +921,7 @@ def make_sc2068_handler() -> RuleHandler:
 
         for match in SC2068_AT_RE.finditer(src_line):
             start, end = match.span()
-            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(
-                start, end, double_spans
-            ):
+            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(start, end, double_spans):
                 continue
             edits.append(
                 EditSpan(
@@ -1090,9 +1038,7 @@ def make_sc2086_handler(
 
         # Fallback mode: target only the single variable matching/closest to the caret
         win_start = max(0, finding.caret_offset - 2)
-        win_end = min(
-            len(src_line), finding.caret_offset + max(1, finding.caret_len) + 2
-        )
+        win_end = min(len(src_line), finding.caret_offset + max(1, finding.caret_len) + 2)
         window = src_line[win_start:win_end]
 
         caret_start = finding.caret_offset
@@ -1162,9 +1108,7 @@ def make_sc2088_handler() -> RuleHandler:
         quoted_spans = _find_quoted_ranges(src_line)
         for match in SC2088_UNQUOTED_TILDE_RE.finditer(src_line):
             start, end = match.span()
-            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(
-                start, end, quoted_spans
-            ):
+            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(start, end, quoted_spans):
                 continue
             rest = match.group("rest")
             edits.append(
@@ -1304,9 +1248,7 @@ def make_sc2162_handler() -> RuleHandler:
 
         for match in SC2162_READ_CMD_RE.finditer(src_line):
             start, end = match.span()
-            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(
-                start, end, double_spans
-            ):
+            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(start, end, double_spans):
                 continue
             rest_after = src_line[end:]
             if re.match(r"^[ \t]+(?:-[A-Za-z0-9-]*r[A-Za-z0-9-]*)(?:[ \t]|$)", rest_after):
@@ -1351,9 +1293,7 @@ def make_sc2164_handler() -> RuleHandler:
         candidates = []
         for match in SC2164_CD_STMT_RE.finditer(src_line):
             m_start, m_end = match.span()
-            if _is_inside_any_span(m_start, m_end, single_spans) or _is_inside_any_span(
-                m_start, m_end, double_spans
-            ):
+            if _is_inside_any_span(m_start, m_end, single_spans) or _is_inside_any_span(m_start, m_end, double_spans):
                 continue
             candidates.append(match)
 
@@ -1413,9 +1353,7 @@ def make_sc2166_handler() -> RuleHandler:
 
         for bracket_match in SC2166_TEST_BRACKET_RE.finditer(src_line):
             b_start, b_end = bracket_match.span()
-            if _is_inside_any_span(b_start, b_end, single_spans) or _is_inside_any_span(
-                b_start, b_end, double_spans
-            ):
+            if _is_inside_any_span(b_start, b_end, single_spans) or _is_inside_any_span(b_start, b_end, double_spans):
                 continue
 
             body_start, body_end = bracket_match.span("body")
@@ -1424,9 +1362,9 @@ def make_sc2166_handler() -> RuleHandler:
             for op_match in SC2166_LOGIC_OP_RE.finditer(body_text):
                 abs_start = body_start + op_match.start()
                 abs_end = body_start + op_match.end()
-                if _is_inside_any_span(
-                    abs_start, abs_end, single_spans
-                ) or _is_inside_any_span(abs_start, abs_end, double_spans):
+                if _is_inside_any_span(abs_start, abs_end, single_spans) or _is_inside_any_span(
+                    abs_start, abs_end, double_spans
+                ):
                     continue
 
                 op = op_match.group("op")
@@ -1511,9 +1449,7 @@ def make_sc2226_handler() -> RuleHandler:
         candidates = []
         for match in SC2226_LN_CMD_RE.finditer(src_line):
             m_start, m_end = match.span()
-            if _is_inside_any_span(m_start, m_end, single_spans) or _is_inside_any_span(
-                m_start, m_end, double_spans
-            ):
+            if _is_inside_any_span(m_start, m_end, single_spans) or _is_inside_any_span(m_start, m_end, double_spans):
                 continue
             candidates.append(match)
 
@@ -1576,9 +1512,9 @@ def make_sc2231_handler() -> RuleHandler:
         for var_match in VAR_EXPANSION_RE.finditer(items_str):
             abs_start = items_start + var_match.start()
             abs_end = items_start + var_match.end()
-            if _is_inside_any_span(
-                abs_start, abs_end, double_spans
-            ) or _is_inside_any_span(abs_start, abs_end, single_spans):
+            if _is_inside_any_span(abs_start, abs_end, double_spans) or _is_inside_any_span(
+                abs_start, abs_end, single_spans
+            ):
                 continue
             token = var_match.group(0)
             edits.append(
@@ -1618,9 +1554,7 @@ def make_sc2235_handler() -> RuleHandler:
 
         for match in SC2235_PAREN_GROUP_RE.finditer(src_line):
             start, end = match.span()
-            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(
-                start, end, double_spans
-            ):
+            if _is_inside_any_span(start, end, single_spans) or _is_inside_any_span(start, end, double_spans):
                 continue
             body = match.group("body").strip()
             edits.append(
@@ -1656,11 +1590,7 @@ def make_sc2268_handler() -> RuleHandler:
         stripped = operand.strip()
         quote = '"'
         inner = stripped
-        if (
-            len(stripped) >= 2
-            and stripped[0] == stripped[-1]
-            and stripped[0] in ('"', "'")
-        ):
+        if len(stripped) >= 2 and stripped[0] == stripped[-1] and stripped[0] in ('"', "'"):
             quote = stripped[0]
             inner = stripped[1:-1]
 
@@ -1746,23 +1676,18 @@ def make_sc2269_handler() -> RuleHandler:
 
 def make_sc2317_handler() -> RuleHandler:
     """Conservative handler for SC2317 ("Command appears to be unreachable")."""
-    return _make_conservative_skip_handler(
-        "SC2317", "unreachable code requires manual review"
-    )
+    return _make_conservative_skip_handler("SC2317", "unreachable code requires manual review")
 
 
 def make_sc2329_handler() -> RuleHandler:
     """Conservative handler for SC2329 ("This function is never invoked")."""
-    return _make_conservative_skip_handler(
-        "SC2329", "function may be invoked indirectly or by callers"
-    )
+    return _make_conservative_skip_handler("SC2329", "function may be invoked indirectly or by callers")
 
 
 def _strip_matching_quotes(raw_target: str) -> str:
     target = raw_target.strip()
     if len(target) >= 2 and (
-        (target.startswith('"') and target.endswith('"'))
-        or (target.startswith("'") and target.endswith("'"))
+        (target.startswith('"') and target.endswith('"')) or (target.startswith("'") and target.endswith("'"))
     ):
         return target[1:-1]
     return target
@@ -1778,105 +1703,57 @@ def create_default_registry(
 ) -> RuleHandlerRegistry:
     """Builds the default registry populated with currently implemented rule handlers."""
     available: Dict[str, RuleHandler] = {
-        "SC1090": make_sc1090_handler(
-            insert_source_directive=insert_source_directive
-        ),
+        "SC1090": make_sc1090_handler(insert_source_directive=insert_source_directive),
         "SC1091": make_sc1091_handler(
             base_dir=base_dir,
             convert_dot_to_source=convert_dot_to_source,
             insert_source_directive=insert_source_directive,
         ),
-        "SC1128": _make_conservative_skip_handler(
-            "SC1128", "shebang placement requires manual review"
-        ),
+        "SC1128": _make_conservative_skip_handler("SC1128", "shebang placement requires manual review"),
         "SC2001": make_sc2001_handler(),
         "SC2004": make_sc2004_handler(),
         "SC2006": make_sc2006_handler(),
         "SC2007": make_sc2007_handler(),
         "SC2010": make_sc2010_handler(),
-        "SC2012": _make_conservative_skip_handler(
-            "SC2012", "ls in subshell requires manual review"
-        ),
-        "SC2015": _make_conservative_skip_handler(
-            "SC2015", "&& / || operator precedence requires manual review"
-        ),
-        "SC2028": _make_conservative_skip_handler(
-            "SC2028", "echo escape handling requires manual review"
-        ),
+        "SC2012": _make_conservative_skip_handler("SC2012", "ls in subshell requires manual review"),
+        "SC2015": _make_conservative_skip_handler("SC2015", "&& / || operator precedence requires manual review"),
+        "SC2028": _make_conservative_skip_handler("SC2028", "echo escape handling requires manual review"),
         "SC2034": make_sc2034_handler(),
         "SC2046": make_sc2046_handler(),
-        "SC2059": _make_conservative_skip_handler(
-            "SC2059", "printf format string requires manual review"
-        ),
+        "SC2059": _make_conservative_skip_handler("SC2059", "printf format string requires manual review"),
         "SC2061": make_sc2061_handler(),
-        "SC2064": _make_conservative_skip_handler(
-            "SC2064", "trap expansion timing requires manual review"
-        ),
+        "SC2064": _make_conservative_skip_handler("SC2064", "trap expansion timing requires manual review"),
         "SC2068": make_sc2068_handler(),
-        "SC2086": make_sc2086_handler(
-            skip_vars=skip_vars, quote_all_on_line=quote_all_on_line
-        ),
+        "SC2086": make_sc2086_handler(skip_vars=skip_vars, quote_all_on_line=quote_all_on_line),
         "SC2088": make_sc2088_handler(),
-        "SC2104": _make_conservative_skip_handler(
-            "SC2104", "continue inside function requires manual review"
-        ),
-        "SC2115": _make_conservative_skip_handler(
-            "SC2115", "rm target safety requires manual review"
-        ),
-        "SC2124": _make_conservative_skip_handler(
-            "SC2124", "array-to-scalar assignment requires manual review"
-        ),
-        "SC2128": _make_conservative_skip_handler(
-            "SC2128", "array without index requires manual review"
-        ),
+        "SC2104": _make_conservative_skip_handler("SC2104", "continue inside function requires manual review"),
+        "SC2115": _make_conservative_skip_handler("SC2115", "rm target safety requires manual review"),
+        "SC2124": _make_conservative_skip_handler("SC2124", "array-to-scalar assignment requires manual review"),
+        "SC2128": _make_conservative_skip_handler("SC2128", "array without index requires manual review"),
         "SC2145": make_sc2145_handler(),
-        "SC2148": _make_conservative_skip_handler(
-            "SC2148", "missing shebang requires manual review"
-        ),
-        "SC2153": _make_conservative_skip_handler(
-            "SC2153", "possible variable misspelling requires manual review"
-        ),
-        "SC2154": _make_conservative_skip_handler(
-            "SC2154", "variable may be assigned externally or in sourced file"
-        ),
+        "SC2148": _make_conservative_skip_handler("SC2148", "missing shebang requires manual review"),
+        "SC2153": _make_conservative_skip_handler("SC2153", "possible variable misspelling requires manual review"),
+        "SC2154": _make_conservative_skip_handler("SC2154", "variable may be assigned externally or in sourced file"),
         "SC2155": make_sc2155_handler(),
         "SC2162": make_sc2162_handler(),
         "SC2164": make_sc2164_handler(),
         "SC2166": make_sc2166_handler(),
         "SC2181": make_sc2181_handler(),
-        "SC2193": _make_conservative_skip_handler(
-            "SC2193", "[[ ]] comparison syntax requires manual review"
-        ),
-        "SC2199": _make_conservative_skip_handler(
-            "SC2199", "array comparison in [[ ]] requires manual review"
-        ),
-        "SC2206": _make_conservative_skip_handler(
-            "SC2206", "array assignment word splitting requires manual review"
-        ),
-        "SC2207": _make_conservative_skip_handler(
-            "SC2207", "mapfile/read -a conversion requires manual review"
-        ),
-        "SC2220": _make_conservative_skip_handler(
-            "SC2220", "case statement missing *) requires manual review"
-        ),
+        "SC2193": _make_conservative_skip_handler("SC2193", "[[ ]] comparison syntax requires manual review"),
+        "SC2199": _make_conservative_skip_handler("SC2199", "array comparison in [[ ]] requires manual review"),
+        "SC2206": _make_conservative_skip_handler("SC2206", "array assignment word splitting requires manual review"),
+        "SC2207": _make_conservative_skip_handler("SC2207", "mapfile/read -a conversion requires manual review"),
+        "SC2220": _make_conservative_skip_handler("SC2220", "case statement missing *) requires manual review"),
         "SC2226": make_sc2226_handler(),
         "SC2231": make_sc2231_handler(),
         "SC2235": make_sc2235_handler(),
-        "SC2259": _make_conservative_skip_handler(
-            "SC2259", "piped input with redirection requires manual review"
-        ),
-        "SC2260": _make_conservative_skip_handler(
-            "SC2260", "combined redirection with pipe requires manual review"
-        ),
+        "SC2259": _make_conservative_skip_handler("SC2259", "piped input with redirection requires manual review"),
+        "SC2260": _make_conservative_skip_handler("SC2260", "combined redirection with pipe requires manual review"),
         "SC2268": make_sc2268_handler(),
         "SC2269": make_sc2269_handler(),
-        "SC2294": _make_conservative_skip_handler(
-            "SC2294", "eval on array requires manual review"
-        ),
+        "SC2294": _make_conservative_skip_handler("SC2294", "eval on array requires manual review"),
         "SC2317": make_sc2317_handler(),
-        "SC2319": _make_conservative_skip_handler(
-            "SC2319", "$? inside condition requires manual review"
-        ),
+        "SC2319": _make_conservative_skip_handler("SC2319", "$? inside condition requires manual review"),
         "SC2329": make_sc2329_handler(),
     }
     requested = [r.upper() for r in rules] if rules else sorted(available.keys())
@@ -1891,9 +1768,7 @@ def create_default_registry(
     return registry
 
 
-def _normalize_rel_path_str(
-    filepath: str, base_dir: Optional[Path] = None
-) -> str:
+def _normalize_rel_path_str(filepath: str, base_dir: Optional[Path] = None) -> str:
     """
     Normalizes a file/dir path string to a clean repo/cwd-relative path using
     forward slashes without leading './' or full workspace prefixes.
@@ -1911,9 +1786,7 @@ def _normalize_rel_path_str(
             pass
     else:
         resolved_candidate = (root / raw_path).resolve()
-        if resolved_candidate.is_relative_to(root) and str(filepath).startswith(
-            ("." + os.sep, "./", root.name + "/")
-        ):
+        if resolved_candidate.is_relative_to(root) and str(filepath).startswith(("." + os.sep, "./", root.name + "/")):
             try:
                 filepath = resolved_candidate.relative_to(root).as_posix()
             except ValueError:
@@ -1952,17 +1825,11 @@ def _path_matches_target_dirs(
 
     root = (base_dir or Path.cwd()).resolve()
     candidate = Path(filepath)
-    resolved_candidate = (
-        candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
-    )
+    resolved_candidate = candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
 
     for raw_dir in target_dirs:
         dir_path = Path(raw_dir)
-        resolved_dir = (
-            dir_path.resolve()
-            if dir_path.is_absolute()
-            else (root / dir_path).resolve()
-        )
+        resolved_dir = dir_path.resolve() if dir_path.is_absolute() else (root / dir_path).resolve()
         try:
             resolved_candidate.relative_to(resolved_dir)
             return True
@@ -1984,9 +1851,7 @@ def filter_edits_by_directories(
     return {
         filepath: spans
         for filepath, spans in edits_by_file.items()
-        if _path_matches_target_dirs(
-            filepath, target_dirs=target_dirs, base_dir=base_dir
-        )
+        if _path_matches_target_dirs(filepath, target_dirs=target_dirs, base_dir=base_dir)
     }
 
 
@@ -1999,13 +1864,7 @@ def filter_findings_by_directories(
     if not target_dirs:
         return list(findings)
 
-    return [
-        f
-        for f in findings
-        if _path_matches_target_dirs(
-            f.filepath, target_dirs=target_dirs, base_dir=base_dir
-        )
-    ]
+    return [f for f in findings if _path_matches_target_dirs(f.filepath, target_dirs=target_dirs, base_dir=base_dir)]
 
 
 def _extract_disable_codes(raw: str) -> List[str]:
@@ -2048,9 +1907,7 @@ def build_disable_edits_for_findings(
     immediately above findings that were skipped or left unhandled.
     """
     disable_edits_by_file: Dict[str, List[EditSpan]] = defaultdict(list)
-    deduped_findings = _filter_findings_for_suppression(
-        findings_to_suppress, suppress_rules=suppress_rules
-    )
+    deduped_findings = _filter_findings_for_suppression(findings_to_suppress, suppress_rules=suppress_rules)
 
     for finding in deduped_findings:
         rule_code = (finding.rule or "").upper()
@@ -2088,16 +1945,10 @@ def build_disable_edits_for_findings(
                 if rule_code in existing_codes:
                     continue
                 merged_codes = existing_codes + [rule_code]
-                prev_eol = (
-                    "\r\n"
-                    if prev_line.endswith("\r\n")
-                    else ("\n" if prev_line.endswith("\n") else "\n")
-                )
+                prev_eol = "\r\n" if prev_line.endswith("\r\n") else ("\n" if prev_line.endswith("\n") else "\n")
                 d_indent = m.group("indent")
                 tail = m.group("tail")
-                replacement = (
-                    f"{d_indent}# shellcheck disable={','.join(merged_codes)}{tail}{prev_eol}"
-                )
+                replacement = f"{d_indent}# shellcheck disable={','.join(merged_codes)}{tail}{prev_eol}"
                 disable_edits_by_file[finding.filepath].append(
                     EditSpan(
                         lineno=check_idx + 1,
@@ -2164,16 +2015,12 @@ def format_handled_rule_dir_report(
     if not counts_by_rule:
         return f"Top {top_n} directories by handled issue type ({mode_label}): none."
 
-    lines: List[str] = [
-        f"Top {top_n} directories by handled issue type ({mode_label} edits):"
-    ]
+    lines: List[str] = [f"Top {top_n} directories by handled issue type ({mode_label} edits):"]
     for rule in sorted(counts_by_rule.keys()):
         dir_counter = counts_by_rule[rule]
         rule_total = sum(dir_counter.values())
         lines.append(f"  [{rule}] (total: {rule_total})")
-        ranked = sorted(dir_counter.items(), key=lambda item: (-item[1], item[0]))[
-            :top_n
-        ]
+        ranked = sorted(dir_counter.items(), key=lambda item: (-item[1], item[0]))[:top_n]
         if not ranked:
             lines.append("    (no edits)")
             continue
@@ -2212,27 +2059,19 @@ def format_parsed_findings_summary(
 
     handled_set = {r.upper() for r in handled_rules}
     sev_parts = [
-        f"{severity_counts[sev]} {sev}"
-        for sev in ("error", "warning", "info", "style")
-        if severity_counts[sev] > 0
+        f"{severity_counts[sev]} {sev}" for sev in ("error", "warning", "info", "style") if severity_counts[sev] > 0
     ]
     sev_suffix = f" ({', '.join(sev_parts)})" if sev_parts else ""
 
-    lines: List[str] = [
-        f"Parsed {total_findings} ShellCheck finding(s){sev_suffix} across {unique_files} file(s):"
-    ]
+    lines: List[str] = [f"Parsed {total_findings} ShellCheck finding(s){sev_suffix} across {unique_files} file(s):"]
     if not code_counts:
         lines.append("  (no parsed findings)")
         return "\n".join(lines)
 
-    for code, count in sorted(
-        code_counts.items(), key=lambda item: (-item[1], item[0])
-    ):
+    for code, count in sorted(code_counts.items(), key=lambda item: (-item[1], item[0])):
         if code in handled_set:
             edits_cnt = candidate_edits_by_rule[code]
-            lines.append(
-                f"  {code:<8} {count:4d}  (handled, {edits_cnt} candidate edit(s))"
-            )
+            lines.append(f"  {code:<8} {count:4d}  (handled, {edits_cnt} candidate edit(s))")
         else:
             lines.append(f"  {code:<8} {count:4d}  (unhandled)")
 
@@ -2289,7 +2128,7 @@ Examples:
         default=None,
         metavar="DIR",
         help="Target directory (or directories) to restrict edits/scanning to "
-             "(e.g., --dir files/scripts/some_largest_dir).",
+        "(e.g., --dir files/scripts/some_largest_dir).",
     )
     parser.add_argument(
         "--scan-paths",
@@ -2298,14 +2137,14 @@ Examples:
         default=None,
         metavar="PATH",
         help="Script files or directories to scan with shellcheck when generating a missing log "
-             "(overrides --script-glob and --dir).",
+        "(overrides --script-glob and --dir).",
     )
     parser.add_argument(
         "--script-glob",
         default=DEFAULT_SCRIPT_GLOB,
         metavar="PATTERN",
         help=f"Glob pattern used to discover shell scripts when generating "
-             f"a missing log (default: {DEFAULT_SCRIPT_GLOB}).",
+        f"a missing log (default: {DEFAULT_SCRIPT_GLOB}).",
     )
     parser.add_argument(
         "--exclude",
@@ -2721,15 +2560,11 @@ def run_shellcheck(
     logger.debug("Executing command: %s", " ".join(cmd))
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode not in (0, 1):
-        raise RuntimeError(
-            f"shellcheck failed with exit code {proc.returncode}: {proc.stderr.strip()}"
-        )
+        raise RuntimeError(f"shellcheck failed with exit code {proc.returncode}: {proc.stderr.strip()}")
     return proc.stdout
 
 
-def prompt_generate_log(
-    log_path: Path, assume_yes: bool = False, no_prompt: bool = False
-) -> bool:
+def prompt_generate_log(log_path: Path, assume_yes: bool = False, no_prompt: bool = False) -> bool:
     """Asks the user whether to generate a missing ShellCheck log file."""
     if no_prompt:
         return False
@@ -2739,13 +2574,7 @@ def prompt_generate_log(
         return False
 
     try:
-        answer = (
-            input(
-                f"ShellCheck log '{log_path}' does not exist. Generate it now? [y/N]: "
-            )
-            .strip()
-            .lower()
-        )
+        answer = input(f"ShellCheck log '{log_path}' does not exist. Generate it now? [y/N]: ").strip().lower()
     except EOFError:
         return False
 
@@ -2768,9 +2597,7 @@ def generate_shellcheck_log(
         extra_excludes=extra_excludes,
     )
     if not files:
-        raise FileNotFoundError(
-            f"No shell scripts matched discovery criteria (glob '{script_glob}')"
-        )
+        raise FileNotFoundError(f"No shell scripts matched discovery criteria (glob '{script_glob}')")
 
     cmd = build_shellcheck_command(
         files=files,
@@ -2781,9 +2608,7 @@ def generate_shellcheck_log(
     logger.debug("Executing command: %s", " ".join(cmd))
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if proc.returncode not in (0, 1):
-        raise RuntimeError(
-            f"shellcheck failed with exit code {proc.returncode}: {proc.stderr.strip()}"
-        )
+        raise RuntimeError(f"shellcheck failed with exit code {proc.returncode}: {proc.stderr.strip()}")
 
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(proc.stdout, encoding="utf-8")
@@ -2820,7 +2645,7 @@ def parse_shellcheck_findings(raw_output: str) -> List[ShellCheckFinding]:
                 caret_len = len(caret_match.group(2))
                 rule = caret_match.group(3).upper()
                 severity = (caret_match.group(4) or "").lower()
-                message = lines[idx][caret_match.end():].lstrip(" :")
+                message = lines[idx][caret_match.end() :].lstrip(" :")
 
                 findings.append(
                     ShellCheckFinding(
@@ -2897,9 +2722,7 @@ def parse_shellcheck_output(
     active_registry = (
         registry
         if registry is not None
-        else create_default_registry(
-            rules=rules, skip_vars=skip_vars, quote_all_on_line=quote_all_on_line
-        )
+        else create_default_registry(rules=rules, skip_vars=skip_vars, quote_all_on_line=quote_all_on_line)
     )
     findings = parse_shellcheck_findings(raw_output)
     if rules:
@@ -2908,9 +2731,7 @@ def parse_shellcheck_output(
     return collect_edits_from_findings(findings, active_registry)
 
 
-def _is_already_quoted_nearby(
-    line: str, start: int, end: int, expected_token: str
-) -> bool:
+def _is_already_quoted_nearby(line: str, start: int, end: int, expected_token: str) -> bool:
     """
     Returns True if `expected_token` already appears wrapped in double or single
     quotes on `line` (accounting for cumulative quote-offset shifts on long lines).
@@ -2939,9 +2760,7 @@ def apply_edits_to_content_detailed(
 
     for lineno, line_edits in sorted(by_line.items()):
         if not (1 <= lineno <= len(file_lines)):
-            logger.warning(
-                "Line %d out of range (max %d); skipping.", lineno, len(file_lines)
-            )
+            logger.warning("Line %d out of range (max %d); skipping.", lineno, len(file_lines))
             continue
 
         orig_line = file_lines[lineno - 1]
@@ -2955,13 +2774,9 @@ def apply_edits_to_content_detailed(
         updated_line = orig_line
 
         for edit in unique_edits:
-            actual_slice = updated_line[edit.start: edit.end]
+            actual_slice = updated_line[edit.start : edit.end]
             if edit.expected_original is None or actual_slice == edit.expected_original:
-                updated_line = (
-                    updated_line[: edit.start]
-                    + edit.replacement
-                    + updated_line[edit.end:]
-                )
+                updated_line = updated_line[: edit.start] + edit.replacement + updated_line[edit.end :]
                 applied_count += 1
                 by_rule[(edit.rule or "UNKNOWN").upper()] += 1
             elif edit.expected_original and _is_already_quoted_nearby(
@@ -3058,9 +2873,7 @@ def process_edits_detailed(
             continue
 
         target_path = (base_dir / rel_path) if base_dir else Path(rel_path)
-        updated_content, count, file_rule_counts = apply_edits_to_content_detailed(
-            orig_content, combined_edits
-        )
+        updated_content, count, file_rule_counts = apply_edits_to_content_detailed(orig_content, combined_edits)
         if count == 0 or updated_content == orig_content:
             continue
 
@@ -3116,9 +2929,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         convert_dot_to_source=args.convert_dot_to_source,
         insert_source_directive=args.insert_source_directive,
     )
-    effective_scan_paths = args.scan_paths or (
-        args.target_dirs if args.target_dirs else None
-    )
+    effective_scan_paths = args.scan_paths or (args.target_dirs if args.target_dirs else None)
     log_generated = False
 
     if args.run_shellcheck:
@@ -3168,28 +2979,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     parsed_findings = parse_shellcheck_findings(raw_output)
     filtered_findings = (
-        [
-            f
-            for f in parsed_findings
-            if f.rule.upper() in {r.upper() for r in args.rules}
-        ]
+        [f for f in parsed_findings if f.rule.upper() in {r.upper() for r in args.rules}]
         if args.rules
         else parsed_findings
     )
-    filtered_findings = filter_findings_by_directories(
-        filtered_findings, target_dirs=args.target_dirs
-    )
+    filtered_findings = filter_findings_by_directories(filtered_findings, target_dirs=args.target_dirs)
 
-    edits_by_file, unhandled_findings = collect_edits_with_unhandled(
-        filtered_findings, registry
-    )
+    edits_by_file, unhandled_findings = collect_edits_with_unhandled(filtered_findings, registry)
     if unhandled_findings:
-        skipped_by_rule: Counter[str] = Counter(
-            (f.rule or "UNKNOWN").upper() for f in unhandled_findings
-        )
+        skipped_by_rule: Counter[str] = Counter((f.rule or "UNKNOWN").upper() for f in unhandled_findings)
         skipped_summary = ", ".join(
-            f"{rule}: {cnt}"
-            for rule, cnt in sorted(skipped_by_rule.items(), key=lambda x: (-x[1], x[0]))
+            f"{rule}: {cnt}" for rule, cnt in sorted(skipped_by_rule.items(), key=lambda x: (-x[1], x[0]))
         )
         logger.info(
             "Skipped %d finding(s) without direct edits (%s).",
@@ -3197,9 +2997,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             skipped_summary,
         )
 
-    edits_by_file = filter_edits_by_directories(
-        edits_by_file, target_dirs=args.target_dirs
-    )
+    edits_by_file = filter_edits_by_directories(edits_by_file, target_dirs=args.target_dirs)
 
     files_changed, total_edits, rule_records = process_edits_detailed(
         edits_by_file,
@@ -3233,9 +3031,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.rules:
             allowed_rules = {r.upper() for r in args.rules}
             post_parsed = [f for f in post_parsed if f.rule.upper() in allowed_rules]
-        post_scan_findings = filter_findings_by_directories(
-            post_parsed, target_dirs=args.target_dirs
-        )
+        post_scan_findings = filter_findings_by_directories(post_parsed, target_dirs=args.target_dirs)
 
     mode_label = "applied" if write_enabled else "candidate"
     logger.info(
@@ -3246,9 +3042,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     if log_generated:
-        report_findings = (
-            post_scan_findings if post_scan_findings is not None else filtered_findings
-        )
+        report_findings = post_scan_findings if post_scan_findings is not None else filtered_findings
         parsed_summary = format_parsed_findings_summary(
             findings=report_findings,
             handled_rules=registry.supported_rules(),

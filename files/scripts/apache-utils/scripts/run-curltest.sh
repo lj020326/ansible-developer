@@ -68,11 +68,11 @@ while getopts ":v:" opt; do
 done
 shift $((OPTIND-1))
 
-proxy_target=${1:-"localhost"}
+proxy_target="${1:-localhost}"
 # shellcheck disable=SC2034
 bs_key=${BROWSERSTACK_KEY}
 proxy_port=80
-target_url=${2:-"https://www.browserstack.com/"}
+target_url="${2:-https://www.browserstack.com/}"
 
 case "${proxy_target}" in
     "localhost")

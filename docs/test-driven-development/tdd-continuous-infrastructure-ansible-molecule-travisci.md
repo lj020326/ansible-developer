@@ -182,12 +182,10 @@ platforms:
 In the first article of this blog series we already implemented a suitable test case to verify if a Docker installation was fully successful. Because remember: **Only a valid test exection should be able to convince us that something is really working.** So let's have a look at the last test case inside the example project's test suite docker/molecule/tests/test\_docker.py:
 
 ```python
-
 def test_run_hello_world_container_successfully(host):
     hello_world_ran = host.run("docker run hello-world")
 
     assert 'Hello from Docker!' in hello_world_ran.stdout
-
 ```
 
 As mentioned, this test case executes a container based on [the hello-world Docker image](https://hub.docker.com/_/hello-world/) which testifies to a successful Docker installation if the string `Hello from Docker!` outputs on the commandline. So let's verify if our Ansible role is fully functional, although we install Docker into Docker. Therefore we simply need to execute:

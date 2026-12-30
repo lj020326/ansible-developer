@@ -8,19 +8,24 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import click
 import dns.exception
 import dns.resolver
 import questionary
+import urllib3
+from apiclient import (
+    APIClient,
+    HeaderAuthentication,
+    JsonRequestFormatter,
+    JsonResponseHandler,
+)
 from loguru import logger
 from pydantic import BaseModel, Field, field_validator
 
 # import requests
 from requests import Response, Session
-
-import urllib3
 
 urllib3.disable_warnings()
 
@@ -39,14 +44,6 @@ LOGGER_FORMAT = '<level>{message}</level>'
 # https://github.com/MikeWooster/api-client
 # ref: https://github.com/MikeWooster/api-client/blob/master/README.md#extended-example
 
-from apiclient import (
-    APIClient,
-    HeaderAuthentication,
-    JsonResponseHandler,
-    JsonRequestFormatter,
-)
-
-
 # from apiclient.exceptions import APIClientError
 # from apiclient.request_formatters import BaseRequestFormatter, NoOpRequestFormatter
 # from apiclient.response_handlers import BaseResponseHandler, RequestsResponseHandler
@@ -56,6 +53,7 @@ from apiclient import (
 # from apiclient.response import RequestsResponse, Response
 # from apiclient.utils.typing import OptionalDict
 # from apiclient.request_strategies import RequestStrategy
+
 
 class PFSenseConfig(BaseModel):
     """This defines the expected config file
@@ -71,14 +69,14 @@ class PFSenseConfig(BaseModel):
     ```
     """
 
-    username: Optional[str] = None
-    password: Optional[str] = None
+    username: str | None = None
+    password: str | None = None
     port: int = 443
     hostname: str
     mode: str = "local"
-    jwt: Optional[str] = None
-    client_id: Optional[str] = None
-    client_token: Optional[str] = None
+    jwt: str | None = None
+    client_id: str | None = None
+    client_token: str | None = None
     # verify: bool = True
     verify: bool = False
     # verify: Optional[bool]
@@ -89,13 +87,12 @@ class APIResponse(BaseModel):
 
     status: str
     code: int
-    return_code: int = Field(
-        ..., title="return", alias="return", description="The return field from the API"
-    )
+    return_code: int = Field(..., title="return", alias="return", description="The return field from the API")
     message: str
     data: Any
 
     @field_validator("code")
+    @classmethod
     def validate_code(cls, value: int) -> int:
         """validates it's an integer in the expected list"""
         if value not in [200, 400, 401, 403, 404, 500]:
@@ -106,13 +103,13 @@ class APIResponse(BaseModel):
 class APIResponseDict(APIResponse):
     """Dict-style JSON API response from the pFsense API"""
 
-    data: Dict[str, Any]
+    data: dict[str, Any]
 
 
 class APIResponseList(APIResponse):
     """List-style JSON API response from the pFsense API"""
 
-    data: List[Any]
+    data: list[Any]
 
 
 # ref: https://github.com/wesinator/pynslookup/tree/master
@@ -122,7 +119,11 @@ class DNSresponse:
     answer - DNS answer to the query
     """
 
-    def __init__(self, response_full=[], answer=[]):
+    def __init__(self, response_full=None, answer=None):
+        if answer is None:
+            answer = []
+        if response_full is None:
+            response_full = []
         self.response_full = response_full
         self.answer = answer
 
@@ -131,14 +132,18 @@ class DNSresponse:
 class Nslookup:
     """Object for initializing DNS resolver, with optional specific DNS servers"""
 
-    def __init__(self, dns_servers=[], verbose=True, tcp=False):
+    def __init__(self, dns_servers=None, verbose=True, tcp=False):
+        if dns_servers is None:
+            dns_servers = []
         self.dns_resolver = dns.resolver.Resolver()
         self.verbose = verbose
 
         if tcp:
-            print("Warning: using TCP mode with multiple requests will open a new session for each request.\n\
+            print(
+                "Warning: using TCP mode with multiple requests will open a new session for each request.\n\
 For large number of requests or iterative requests, it may be better to use the granular dnspython dns.query API.",
-                  file=sys.stderr)
+                file=sys.stderr,
+            )
         self.tcp = tcp
 
         if dns_servers:
@@ -161,7 +166,7 @@ For large number of requests or iterative requests, it may be better to use the 
                 print("Warning:", e, file=sys.stderr)
         except dns.exception.DNSException as e:
             if self.verbose:
-                print("Error: DNS exception occurred looking up '{}':".format(domain), e, file=sys.stderr)
+                print(f"Error: DNS exception occurred looking up '{domain}':", e, file=sys.stderr)
 
     def dns_host_lookup(self, domain, record_type, include_cname=False):
         if record_type in ['A', 'AAAA']:
@@ -219,37 +224,34 @@ class Urls:
 
 
 class PFSenseAPIClient:
-    """ Base """
+    """Base"""
 
-    def __init__(
-            self,
-            config_filename: Optional[str] = None
-    ):
+    def __init__(self, config_filename: str | None = None):
 
         if config_filename:
             self.config_filename = Path(os.path.expanduser(config_filename))
             self.config = self.load_config()
 
-        logger.debug("self.config=%s" % self.config)
+        logger.debug('self.config=%s', self.config)
         self.requests_session = Session()
         self.requests_session.verify = self.config.verify
         # self.requests_session.verify = False
 
         self.api_client_json = APIClient(
-            authentication_method=HeaderAuthentication(token=f"{self.config.client_id} {self.config.client_token}",
-                                                       parameter="Authorization",
-                                                       scheme=None),
+            authentication_method=HeaderAuthentication(
+                token=f"{self.config.client_id} {self.config.client_token}", parameter="Authorization", scheme=None
+            ),
             response_handler=JsonResponseHandler,
             # request_strategy=request_strategy,
             request_formatter=JsonRequestFormatter,
             # request_formatter=JsonRequestFormatter2,
         )
         self.api_client = APIClient(
-            authentication_method=HeaderAuthentication(token=f"{self.config.client_id} {self.config.client_token}",
-                                                       parameter="Authorization",
-                                                       scheme=None),
+            authentication_method=HeaderAuthentication(
+                token=f"{self.config.client_id} {self.config.client_token}", parameter="Authorization", scheme=None
+            ),
             # request_strategy=request_strategy,
-            response_handler=JsonResponseHandler
+            response_handler=JsonResponseHandler,
         )
 
         self.api_client_json.set_session(self.requests_session)
@@ -257,7 +259,7 @@ class PFSenseAPIClient:
 
     @property
     def baseurl(self) -> str:
-        """ returns the base URL of the host """
+        """returns the base URL of the host"""
         retval = f"https://{self.config.hostname}"
         if self.config.port:
             retval += f":{self.config.port}"
@@ -274,21 +276,17 @@ class PFSenseAPIClient:
 
     # ref: https://stackoverflow.com/questions/2805231/how-can-i-do-dns-lookups-in-python-including-referring-to-etc-hosts#2805413
     @staticmethod
-    def get_ipv4_by_hostname(hostname) -> List[str]:
+    def get_ipv4_by_hostname(hostname) -> list[str | int | bytes]:
         # see `man getent` `/ hosts `
         # see `man getaddrinfo`
 
         return list(
-            i  # raw socket structure
-            [4]  # internet protocol info
-            [0]  # address
-            for i in
-            socket.getaddrinfo(
+            i[4][0]  # raw socket structure  # internet protocol info  # address
+            for i in socket.getaddrinfo(
                 hostname,
-                0  # port, required
+                0,  # port, required
             )
             if i[0] is socket.AddressFamily.AF_INET  # ipv4
-
             # ignore duplicate addresses with other socket types
             and i[1] is socket.SocketKind.SOCK_RAW
         )
@@ -299,9 +297,7 @@ class PFSenseAPIClient:
             error = f"Filename {self.config_filename.as_posix()} does not exist."
             raise FileNotFoundError(error)
         with self.config_filename.open(encoding="utf8") as file_handle:
-            pfsense_config = PFSenseConfig(
-                **json.load(file_handle)
-            )
+            pfsense_config = PFSenseConfig(**json.load(file_handle))
 
         self.config = pfsense_config
         # self.hostname = pfsense_config.hostname
@@ -313,21 +309,21 @@ class PFSenseAPIClient:
         return pfsense_config
 
     def call(
-            self,
-            url: str,
-            method: str = "GET",
-            payload: Optional[Any] = None,
-            params: Optional[Any] = None,
-            **kwargs: Dict[str, Any],
+        self,
+        url: str,
+        method: str = "GET",
+        payload: Any | None = None,
+        params: Any | None = None,
+        **kwargs: dict[str, Any],
     ) -> Response:
         """mocking type for mypy inheritance"""
         if url.startswith("/"):
             url = f"{self.baseurl}{url}"
 
-        logger.debug("url[final]=%s" % url)
-        logger.debug("method=%s" % method)
-        logger.debug("payload=%s" % payload)
-        logger.debug("params=%s" % params)
+        logger.debug('url[final]=%s', url)
+        logger.debug('method=%s', method)
+        logger.debug('payload=%s', payload)
+        logger.debug('params=%s', params)
         # logger.debug("kwargs[0]=%s" % kwargs)
 
         # if payload is not None and method == "GET":
@@ -359,7 +355,7 @@ class PFSenseAPIClient:
         # if params is not None and params != {}:
         #     kwargs["params"] = params
 
-        logger.debug("kwargs=%s" % kwargs)
+        logger.debug('kwargs=%s', kwargs)
 
         if method == 'GET':
             return self.api_client_json.get(url, **kwargs)
@@ -376,10 +372,10 @@ class PFSenseAPIClient:
         #     )
 
     def call_api_dict(
-            self,
-            url: str,
-            method: str = "GET",
-            payload: Optional[Dict[str, Any]] = None,
+        self,
+        url: str,
+        method: str = "GET",
+        payload: dict[str, Any] | None = None,
     ) -> APIResponse:
         """makes a call, returns the JSON blob as a dict"""
         response = self.call(url, method, payload)
@@ -388,89 +384,71 @@ class PFSenseAPIClient:
         return APIResponse.model_validate(response)
 
     def call_json(
-            self,
-            url: str,
-            method: str = "GET",
-            payload: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        self,
+        url: str,
+        method: str = "GET",
+        payload: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """makes a call, returns the JSON blob as a dict"""
         response = self.call(url, method, payload)
         # print("response=%s" % response)
-        result: Dict[str, Any] = response
+        result: dict[str, Any] = response
         return result
 
-    def get_gateway_status(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def get_gateway_status(self, **filterargs: dict[str, Any]) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-gateway-status"""
         url = Urls.gateways
         return self.call_api_dict(url, payload=filterargs)
         # return self.call(url, payload=filterargs)
 
-    def get_interface_status(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def get_interface_status(self, **filterargs: dict[str, Any]) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-interface-status"""
         url = Urls.interfaces
         return self.call_api_dict(url, payload=filterargs)
         # return self.call(url, payload=filterargs)
 
-    def get_service_unbound_access_list(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def get_service_unbound_access_list(self, **filterargs: dict[str, Any]) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-interface-status"""
         url = Urls.services_unbound_access_list
         return self.call_api_dict(url, payload=filterargs)
         # return self.call(url, payload=filterargs)
 
-    def __get_service_unbound_host_overrides(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def __get_service_unbound_host_overrides(self, **filterargs: dict[str, Any]) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-interface-status"""
         url = Urls.services_unbound_host_override
         return self.call_api_dict(url, payload=filterargs)
         # return self.call(url, payload=filterargs)
 
     def get_configuration_history_status_log(
-            self,
-            **filterargs: Dict[str, Any],
+        self,
+        **filterargs: dict[str, Any],
     ) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-configuration-history-status-log"""
         url = Urls.config_history_log
         return self.call_api_dict(url, payload=filterargs)
         # return self.call(url, payload=filterargs)
 
-    def get_dhcp_status_log(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def get_dhcp_status_log(self, **filterargs: dict[str, Any]) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#2-read-dhcp-status-log"""
         url = Urls.dhcp_log
         return self.call_api_dict(url, payload=filterargs)
 
-    def get_firewall_status_log(
-            self, **filterargs: Dict[str, Any]
-    ) -> Response:
+    def get_firewall_status_log(self, **filterargs: dict[str, Any]) -> Response:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#3-read-firewall-status-log"""
         url = Urls.firewall
         return self.call(url, payload=filterargs)
 
-    def get_system_status_log(
-            self, **filterargs: Dict[str, Any]
-    ) -> Response:
+    def get_system_status_log(self, **filterargs: dict[str, Any]) -> Response:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#4-read-system-status-log"""
         url = Urls.system_log
         return self.call(url, payload=filterargs)
 
-    def get_openvpn_status(
-            self, **filterargs: Dict[str, Any]
-    ) -> Response:
+    def get_openvpn_status(self, **filterargs: dict[str, Any]) -> Response:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-openvpn-status"""
         url = Urls.openvpn_status
         return self.call(url, payload=filterargs)
 
-    def get_system_status(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponseDict:
+    def get_system_status(self, **filterargs: dict[str, Any]) -> APIResponseDict:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-system-status"""
         url = Urls.system_status
         # result = APIResponseDict.parse_obj(self.call_json(url, payload=filterargs))
@@ -485,61 +463,52 @@ class PFSenseAPIClient:
         url = Urls.api_version
         return self.call_api_dict(url)
 
-    def get_dhcpd_leases(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def get_dhcpd_leases(self, **filterargs: dict[str, Any]) -> APIResponse:
         """https://github.com/jaredhendrickson13/pfsense-api/blob/master/README.md#1-read-dhcpd-leases"""
         url = Urls.services_dhcp_leases
         return self.call_api_dict(url, payload=filterargs)
 
-    def add_service_unbound_host_override(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def add_service_unbound_host_override(self, **filterargs: dict[str, Any]) -> APIResponse:
         url = Urls.services_unbound_host_override
         return self.call_api_dict(url, method="POST", payload=filterargs)
 
-    def delete_service_unbound_host_override(
-            self, **filterargs: Dict[str, Any]
-    ) -> APIResponse:
+    def delete_service_unbound_host_override(self, **filterargs: dict[str, Any]) -> APIResponse:
         # url = Urls.services_unbound_host_override_delete.format(id=id, apply=apply)
         url = Urls.services_unbound_host_override
         return self.call_api_dict(url, method="DELETE", payload=filterargs)
 
     @staticmethod
     def dig_host_ip_list(
-            hostname: str,
-            dns_nameserver: str,
-    ) -> List[str]:
+        hostname: str,
+        dns_nameserver: str,
+    ) -> list[str]:
         dig_command = "dig +short %s @%s | grep '^[.0-9]*$'" % (hostname, dns_nameserver)
 
-        logger.debug("hostname=%s" % hostname)
-        logger.debug("dns_nameserver=%s" % dns_nameserver)
+        logger.debug('hostname=%s', hostname)
+        logger.debug('dns_nameserver=%s', dns_nameserver)
 
-        logger.debug("dig_command=%s" % dig_command)
-        a = subprocess.run(dig_command,
-                           capture_output=True,
-                           text=True,
-                           shell=True)
+        logger.debug('dig_command=%s', dig_command)
+        a = subprocess.run(dig_command, capture_output=True, text=True, shell=True, check=False)
         if a.stderr:
-            logger.error("dig error [%s]" % a.stderr)
+            logger.error('dig error [%s]', a.stderr)
             return None
         else:
             sortie = a.stdout
             response = str(sortie).split(':')
             # print("response=%s" % response)
             host_list = response[0].strip().split('\n')
-            logger.debug("host_list=%s" % host_list)
+            logger.debug('host_list=%s', host_list)
             return host_list
 
     def dns_resolve_host_ip_list(
-            self,
-            hostname: str,
-            dns_nameservers: List[str],
-    ) -> List[str]:
+        self,
+        hostname: str,
+        dns_nameservers: list[str],
+    ) -> list[str]:
         # ref: https://stackoverflow.com/questions/50168439/resolve-an-ip-from-a-specific-dns-server-in-python#50177214
 
-        logger.debug("hostname=%s" % hostname)
-        logger.debug("dns_nameservers=%s" % dns_nameservers)
+        logger.debug('hostname=%s', hostname)
+        logger.debug('dns_nameservers=%s', dns_nameservers)
 
         dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
 
@@ -559,10 +528,10 @@ class PFSenseAPIClient:
                 print("soa_record.response_full=%s" % soa_record.response_full)
                 print("soa_record.answer=%s" % soa_record.answer)
 
-                logger.debug("__dns_nameserver_ip_list=%s" % __dns_nameserver_ip_list)
+                logger.debug('__dns_nameserver_ip_list=%s', __dns_nameserver_ip_list)
                 dns_nameserver_ip_list.extend(__dns_nameserver_ip_list)
 
-        logger.debug("dns_nameserver_ip_list=%s" % dns_nameserver_ip_list)
+        logger.debug('dns_nameserver_ip_list=%s', dns_nameserver_ip_list)
         dns.resolver.default_resolver.nameservers = dns_nameserver_ip_list
 
         host_ip_list = []
@@ -572,12 +541,10 @@ class PFSenseAPIClient:
             host_ip_list.extend(rdata.address)
         return host_ip_list
 
-    def get_service_unbound_host_overrides(
-            self, **filterargs: Dict[str, Any]
-    ) -> List[Dict[str, Any]]:
+    def get_service_unbound_host_overrides(self, **filterargs: dict[str, Any]) -> list[dict[str, Any]]:
         service_unbound_host_override_info = self.__get_service_unbound_host_overrides()
 
-        host_override_data: List[Dict[str, str]] = service_unbound_host_override_info.data
+        host_override_data: list[dict[str, str]] = service_unbound_host_override_info.data
         host_override_list = []
         for key, host_override in enumerate(host_override_data):
             host_override_with_id = host_override | dict(id=key)
@@ -586,11 +553,11 @@ class PFSenseAPIClient:
         return host_override_list
 
     def get_service_unbound_host_overrides_by_hostname(
-            self,
-            hostname: str,
-    ) -> List[Dict[str, Any]]:
+        self,
+        hostname: str,
+    ) -> list[dict[str, Any]]:
         (host, domain) = hostname.split('.', 1)
-        host_override_data: List[Dict[str, str]] = self.get_service_unbound_host_overrides()
+        host_override_data: list[dict[str, str]] = self.get_service_unbound_host_overrides()
         host_override_list = []
         for host_override in host_override_data:
             # logger.debug("key=%s, host_override=%s" % (key, host_override))
@@ -606,47 +573,43 @@ class PFSenseAPIClient:
         return host_override_list
 
     def delete_service_unbound_host_override_by_id(
-            self,
-            id: str,
-            apply: bool = False,
-    ) -> List[Dict[str, str]]:
+        self,
+        id: str,
+        apply: bool = False,
+    ) -> list[dict[str, str]]:
 
         logger.debug("deleting host override id {}", id)
-        host_override_delete = {
-            'id': id,
-            'apply': apply
-        }
+        host_override_delete = {'id': id, 'apply': apply}
 
-        kwargs: Dict[str, Any] = {"params": host_override_delete}
+        kwargs: dict[str, Any] = {"params": host_override_delete}
 
-        logger.debug("kwargs=%s" % kwargs)
+        logger.debug('kwargs=%s', kwargs)
 
         host_override_result = self.delete_service_unbound_host_override(**kwargs)
-        host_override_result_data: List[Dict[str, str]] = host_override_result.data
+        host_override_result_data: list[dict[str, str]] = host_override_result.data
 
         logger.debug(host_override_result_data)
         return host_override_result_data
 
     def delete_service_unbound_host_override_by_hostname(
-            self,
-            hostname: str,
-            apply: bool = False,
+        self,
+        hostname: str,
+        apply: bool = False,
     ) -> None:
         (host, domain) = hostname.split('.', 1)
-        host_override_list: List[Dict[str, Any]] = self.get_service_unbound_host_overrides_by_hostname(
-            hostname=hostname)
+        host_override_list: list[dict[str, Any]] = self.get_service_unbound_host_overrides_by_hostname(
+            hostname=hostname
+        )
 
         for host_override in host_override_list:
-            logger.debug("host_override=%s" % host_override)
+            logger.debug('host_override=%s', host_override)
 
             host_override_id = host_override['id']
-            self.delete_service_unbound_host_override_by_id(
-                id=host_override_id,
-                apply=apply)
+            self.delete_service_unbound_host_override_by_id(id=host_override_id, apply=apply)
 
 
 def get_client(loglevel: str = None) -> PFSenseAPIClient:
-    """ client factory """
+    """client factory"""
 
     # ref: https://betterstack.com/community/guides/logging/loguru/
     # logger.remove()
@@ -661,29 +624,25 @@ def get_client(loglevel: str = None) -> PFSenseAPIClient:
         # logger.configure(handlers=[{"sink": sys.stdout, "level": "INFO"}])
         logger.configure(handlers=[{"sink": sys.stdout, "level": "INFO"}])
 
-    client = PFSenseAPIClient(
-        config_filename="~/.config/pfsense-api.json"
-    )
+    client = PFSenseAPIClient(config_filename="~/.config/pfsense-api.json")
     return client
 
 
 @click.group()
 @click.version_option(version=VERSION, prog_name=NAME)
 def cli():
-    """ CLI for pFsense """
+    """CLI for pFsense"""
 
 
 @cli.command()
-def set_loglevel(
-    logLevel: str
-):
-    """ Sets the Log Level
+def set_loglevel(loglevel: str):
+    """Sets the Log Level
 
     LOGLEVEL   : log level to set [debug, info, warn, error]
     """
 
     # ref: https://github.com/Delgan/loguru/issues/138#issuecomment-1740069619
-    logger.configure(handlers=[{"sink": sys.stdout, "level": logLevel}])
+    logger.configure(handlers=[{"sink": sys.stdout, "level": loglevel}])
     # """Log at different severity levels to view based on new loglevel."""
     logger.debug("debug message")
     logger.info("info message")
@@ -694,19 +653,24 @@ def set_loglevel(
 @cli.command()
 @click.option("--find", "-f", help="Does a wildcard match based on this")
 @click.option("--expired", "-e", is_flag=True, default=False, help="Includes expired leases, off by default.")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def list_leases(
-        find: Optional[str] = None,
-        expired: bool = False,
-        loglevel: str = None,
+    find: str | None = None,
+    expired: bool = False,
+    loglevel: str = None,
 ) -> None:
-    """ lists DHCP leases """
+    """lists DHCP leases"""
     client = get_client(loglevel)
     lease_info = client.get_dhcpd_leases()
 
     # print("lease_info=%s" % lease_info)
-    lease_data: List[Dict[str, str]] = lease_info.data
+    lease_data: list[dict[str, str]] = lease_info.data
 
     for lease in lease_data:
         if find is not None:
@@ -715,7 +679,7 @@ def list_leases(
         if not expired and lease['state'] == "expired":
             continue
         lease_message = f"{lease['type']}\t{lease['mac']}\t{lease['ip']}\t{lease.get('hostname', '')}"
-        if "descr" in lease and lease["descr"]:
+        if lease.get("descr"):
             lease_message += f" ({lease['descr']})"
         if not lease["online"]:
             logger.debug(lease_message)
@@ -725,103 +689,133 @@ def list_leases(
 
 
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def get_system_api_version(
-        loglevel: str = None,
+    loglevel: str = None,
 ) -> None:
-    """ lists system api version """
+    """lists system api version"""
     client = get_client(loglevel)
     api_version_info = client.get_system_api_version()
 
-    logger.debug("api_version_info=%s" % api_version_info)
-    api_version_data: Dict[str, str] = api_version_info.data
+    logger.debug('api_version_info=%s', api_version_info)
+    api_version_data: dict[str, str] = api_version_info.data
 
     logger.info(api_version_data)
 
 
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def get_system_status(
     loglevel: str = None,
 ) -> None:
-    """ lists system status """
+    """lists system status"""
     client = get_client(loglevel)
     system_status_info = client.get_system_status()
 
-    logger.debug("system_status_info=%s" % system_status_info)
-    system_status_data: Dict[str, str] = system_status_info.data
+    logger.debug('system_status_info=%s', system_status_info)
+    system_status_data: dict[str, str] = system_status_info.data
 
     logger.info(system_status_data)
 
 
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def get_gateway_status(
     loglevel: str = None,
 ) -> None:
-    """ lists gateway leases """
+    """lists gateway leases"""
     client = get_client(loglevel)
     gateway_status_info = client.get_gateway_status()
 
-    logger.debug("gateway_status_info=%s" % gateway_status_info)
-    gateway_status_data: List[Dict[str, str]] = gateway_status_info.data
+    logger.debug('gateway_status_info=%s', gateway_status_info)
+    gateway_status_data: list[dict[str, str]] = gateway_status_info.data
 
     logger.info(gateway_status_data)
 
 
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def get_interface_status(
     loglevel: str = None,
 ) -> None:
-    """ lists interface status """
+    """lists interface status"""
     client = get_client(loglevel)
     interface_status_info = client.get_interface_status()
 
-    logger.debug("interface_status_info=%s" % interface_status_info)
-    interface_status_data: List[Dict[str, str]] = interface_status_info.data
+    logger.debug('interface_status_info=%s', interface_status_info)
+    interface_status_data: list[dict[str, str]] = interface_status_info.data
 
     logger.info(interface_status_data)
 
 
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def get_service_unbound_access_list(
     loglevel: str = None,
 ) -> None:
-    """ lists service_unbound_access_list """
+    """lists service_unbound_access_list"""
     client = get_client(loglevel)
     service_unbound_access_list_info = client.get_service_unbound_access_list()
 
-    logger.debug("service_unbound_access_list_info=%s" % service_unbound_access_list_info)
-    service_unbound_access_list_data: List[Dict[str, str]] = service_unbound_access_list_info.data
+    logger.debug('service_unbound_access_list_info=%s', service_unbound_access_list_info)
+    service_unbound_access_list_data: list[dict[str, str]] = service_unbound_access_list_info.data
 
     logger.info(service_unbound_access_list_data)
 
 
 @cli.command()
 @click.option("--find", "-f", help="Does a wildcard match based on this")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def get_service_unbound_host_overrides(
-    find: Optional[str] = None,
+    find: str | None = None,
     loglevel: str = None,
 ) -> None:
-    """ lists service_unbound_host_override """
+    """lists service_unbound_host_override"""
     client = get_client(loglevel)
     service_unbound_host_override_info = client.get_service_unbound_host_overrides()
 
-    logger.debug("service_unbound_host_override_info=%s" % service_unbound_host_override_info)
+    logger.debug('service_unbound_host_override_info=%s', service_unbound_host_override_info)
     # host_override_data: List[Dict[str, str]] = service_unbound_host_override_info.data
-    host_override_data: List[Dict[str, str]] = service_unbound_host_override_info
+    host_override_data: list[dict[str, str]] = service_unbound_host_override_info
 
     for host_override in host_override_data:
-        logger.debug("host_override=%s" % host_override)
+        logger.debug('host_override=%s', host_override)
         if find is not None:
             if find not in str(host_override.values()):
                 continue
@@ -833,37 +827,41 @@ def get_service_unbound_host_overrides(
             host_name = host_override["host"]
 
         # ref: https://stackoverflow.com/questions/8450472/how-to-print-a-string-at-a-fixed-width
-        host_override_message += f"\n{'{0: >20}'.format(host_name)}"
+        host_override_message += f"\n{f'{host_name: >20}'}"
         host_override_message += f"\t{'{0: >20}'.format(host_override['domain'])}"
         host_override_message += f"\t{'{0: >15}'.format(host_override['ip'])}"
-        if "descr" in host_override and host_override["descr"]:
+        if host_override.get("descr"):
             host_override_message += f"\t({host_override['descr']})"
         if 'aliases' in host_override and 'item' in host_override["aliases"]:
-            host_override_message += f"\nALIASES:"
+            host_override_message += "\nALIASES:"
             for host_alias in host_override["aliases"]["item"]:
                 host_override_message += f"\n{'{0: >20}'.format(host_alias['host'])}"
                 host_override_message += f"\t{'{0: >20}'.format(host_alias['domain'])}"
-                if "descr" in host_alias and host_alias["descr"]:
+                if host_alias.get("descr"):
                     host_override_message += f"\t({host_alias['descr']})"
 
         logger.info(host_override_message)
 
 
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 @click.argument('hostname')
 def get_service_unbound_host_overrides_by_hostname(
     hostname: str,
     loglevel: str = None,
 ) -> None:
-    """ lists service_unbound_host_override """
+    """lists service_unbound_host_override"""
     client = get_client(loglevel)
-    host_override_data: List[Dict[str, str]] = client.get_service_unbound_host_overrides_by_hostname(
-        hostname=hostname)
+    host_override_data: list[dict[str, str]] = client.get_service_unbound_host_overrides_by_hostname(hostname=hostname)
 
     for host_override in host_override_data:
-        logger.debug("host_override=%s" % host_override)
+        logger.debug('host_override=%s', host_override)
 
         linebreak = '=' * 100
         host_override_message = f"{linebreak}"
@@ -872,18 +870,18 @@ def get_service_unbound_host_overrides_by_hostname(
         host_name = host_override["host"]
 
         # ref: https://stackoverflow.com/questions/8450472/how-to-print-a-string-at-a-fixed-width
-        host_override_message += f"\n{'{0: >5}'.format(host_override_id)}"
-        host_override_message += f"\t{'{0: >20}'.format(host_name)}"
+        host_override_message += f"\n{f'{host_override_id: >5}'}"
+        host_override_message += f"\t{f'{host_name: >20}'}"
         host_override_message += f"\t{'{0: >20}'.format(host_override['domain'])}"
         host_override_message += f"\t{'{0: >15}'.format(host_override['ip'])}"
-        if "descr" in host_override and host_override["descr"]:
+        if host_override.get("descr"):
             host_override_message += f"\t({host_override['descr']})"
         if 'aliases' in host_override and 'item' in host_override["aliases"]:
-            host_override_message += f"\nALIASES:"
+            host_override_message += "\nALIASES:"
             for host_alias in host_override["aliases"]["item"]:
                 host_override_message += f"\n{'{0: >20}'.format(host_alias['host'])}"
                 host_override_message += f"\t{'{0: >20}'.format(host_alias['domain'])}"
-                if "descr" in host_alias and host_alias["descr"]:
+                if host_alias.get("descr"):
                     host_override_message += f"\t({host_alias['descr']})"
 
         logger.info(host_override_message)
@@ -891,21 +889,23 @@ def get_service_unbound_host_overrides_by_hostname(
 
 @cli.command()
 @click.option("--find", "-f", help="Does a wildcard match based on this")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
-def get_configuration_history_status_log(
-        find: Optional[str] = None,
-        loglevel: Optional[str] = None
-) -> None:
-    """ lists configuration history status log """
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
+def get_configuration_history_status_log(find: str | None = None, loglevel: str | None = None) -> None:
+    """lists configuration history status log"""
     client = get_client(loglevel)
     configuration_history_status_info = client.get_configuration_history_status_log()
 
-    logger.debug("configuration_history_status_info=%s" % configuration_history_status_info)
-    log_status_data: List[Dict[str, str]] = configuration_history_status_info.data
+    logger.debug('configuration_history_status_info=%s', configuration_history_status_info)
+    log_status_data: list[dict[str, str]] = configuration_history_status_info.data
 
     for log_item in log_status_data:
-        logger.debug("log_item=%s" % log_item)
+        logger.debug('log_item=%s', log_item)
         if find is not None:
             if find not in str(log_item.values()):
                 continue
@@ -916,7 +916,7 @@ def get_configuration_history_status_log(
         log_time_string = log_time.strftime("%Y-%m-%d %H:%M:%S")
 
         log_item_message = f"{log_time_string}"
-        if "description" in log_item and log_item["description"]:
+        if log_item.get("description"):
             log_item_message += f" ({log_item['description']})"
         logger.info(log_item_message)
 
@@ -926,18 +926,23 @@ def get_configuration_history_status_log(
 @click.option("--mac", "-m", help="Delete by MAC address")
 @click.option("--hostname", "-h", help="Delete by hostname")
 @click.option("--ip", "-i", help="Delete by IP Address")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def delete_lease(
-        mac: Optional[str] = None,
-        hostname: Optional[str] = None,
-        ip: Optional[str] = None,
-        loglevel: str = None,
+    mac: str | None = None,
+    hostname: str | None = None,
+    ip: str | None = None,
+    loglevel: str = None,
 ) -> None:
-    """ Delete a DHCP lease, not actually supported by the pFsense API yet... https://github.com/jaredhendrickson13/pfsense-api/issues/212 """
+    """Delete a DHCP lease, not actually supported by the pFsense API yet... https://github.com/jaredhendrickson13/pfsense-api/issues/212"""
     client = get_client(loglevel)
     lease_info = client.get_dhcpd_leases()
-    lease_data: List[Dict[str, str]] = lease_info.data
+    lease_data: list[dict[str, str]] = lease_info.data
 
     if mac:
         logger.debug("Searching for MAC: {}", mac.lower())
@@ -973,25 +978,33 @@ def delete_lease(
 
 # pylint: disable=too-many-branches,invalid-name
 @cli.command()
-@click.option("--overwrite", "-o",
-              is_flag=True,
-              default=False,
-              help="Overwrite existing host entry if found. (Default is to add to existing entry.")
+@click.option(
+    "--overwrite",
+    "-o",
+    is_flag=True,
+    default=False,
+    help="Overwrite existing host entry if found. (Default is to add to existing entry.",
+)
 @click.option("--apply", "-a", is_flag=True, default=False, help="Apply changes.")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 @click.argument('host')
 @click.argument('domain')
 @click.argument('ip')
 def add_service_unbound_host_override(
-        host: str,
-        domain: str,
-        ip: str,
-        overwrite: bool,
-        apply: bool,
-        loglevel: str = None,
+    host: str,
+    domain: str,
+    ip: str,
+    overwrite: bool,
+    apply: bool,
+    loglevel: str = None,
 ) -> None:
-    """ Add Unbound Host Override
+    """Add Unbound Host Override
 
     HOST    : the host name of the unbound dns override.\n
     DOMAIN  : the domain name of the unbound dns override.\n
@@ -1008,18 +1021,15 @@ def add_service_unbound_host_override(
 
     hostname = "%s.%s" % (host, domain)
     if overwrite:
-        host_override_list = client.get_service_unbound_host_overrides_by_hostname(
-            hostname=hostname)
+        host_override_list = client.get_service_unbound_host_overrides_by_hostname(hostname=hostname)
 
         for host_override in host_override_list:
             host_override_ip_list = host_override['ip']
-            logger.debug("overwriting host_override [%s]" % host_override)
+            logger.debug('overwriting host_override [%s]', host_override)
 
             if host_override_ip_list != ip_list:
                 host_override_id = host_override['id']
-                client.delete_service_unbound_host_override_by_id(
-                    id=host_override_id,
-                    apply=apply)
+                client.delete_service_unbound_host_override_by_id(id=host_override_id, apply=apply)
 
     # ref: https://github.com/TimurNurlygayanov/qa_launchpad_weekly_reports/blob/master/testrail_client.py#L203
     # host_override = dict(
@@ -1027,19 +1037,14 @@ def add_service_unbound_host_override(
     #     domain=domain,
     #     ip=ip_list
     # )
-    host_override = {
-        'host': host,
-        'domain': domain,
-        'ip': ip_list,
-        'apply': apply
-    }
+    host_override = {'host': host, 'domain': domain, 'ip': ip_list, 'apply': apply}
 
-    kwargs: Dict[str, Any] = {"data": host_override}
+    kwargs: dict[str, Any] = {"data": host_override}
 
-    logger.debug("kwargs=%s" % kwargs)
+    logger.debug('kwargs=%s', kwargs)
 
     host_override_result = client.add_service_unbound_host_override(**kwargs)
-    host_override_result_data: List[Dict[str, str]] = host_override_result.data
+    host_override_result_data: list[dict[str, str]] = host_override_result.data
 
     logger.info(host_override_result_data)
 
@@ -1047,28 +1052,33 @@ def add_service_unbound_host_override(
 # pylint: disable=too-many-branches,invalid-name
 @cli.command()
 @click.option("--apply", "-a", is_flag=True, default=False, help="Apply changes.")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 @click.argument('host')
 @click.argument('domain')
 @click.argument('ip')
 def delete_service_unbound_host_override(
-        host: str,
-        domain: str,
-        ip: str,
-        apply: bool,
-        loglevel: str = None,
+    host: str,
+    domain: str,
+    ip: str,
+    apply: bool,
+    loglevel: str = None,
 ) -> None:
-    """ Delete Unbound Host Override
+    """Delete Unbound Host Override
 
     HOST    : the host name of the unbound dns override.\n
     DOMAIN  : the domain name of the unbound dns override.\n
     IP      : IPv4 address of unbound dns entry.  May also be a comma delimited list.
     """
     client = get_client(loglevel)
-    host_override_data: List[Dict[str, str]] = client.get_service_unbound_host_overrides()
+    host_override_data: list[dict[str, str]] = client.get_service_unbound_host_overrides()
     for host_override in host_override_data:
-        logger.debug("host_override=%s" % host_override)
+        logger.debug('host_override=%s', host_override)
 
         if host.lower() != host_override["host"].lower():
             logger.debug("Skipping this because host doesn't match: {}", host_override)
@@ -1085,9 +1095,8 @@ def delete_service_unbound_host_override(
         logger.info("{:10} {}", host_override_id, host_override)
         if questionary.confirm("Please confirm deletion: ").ask():
             logger.debug("deleting item {}", host_override)
-            host_override_result_data: List[Dict[str, str]] = client.delete_service_unbound_host_override_by_id(
-                id=host_override_id,
-                apply=apply
+            host_override_result_data: list[dict[str, str]] = client.delete_service_unbound_host_override_by_id(
+                id=host_override_id, apply=apply
             )
             # host_override_delete = {
             #     'id': host_override_id,
@@ -1108,32 +1117,35 @@ def delete_service_unbound_host_override(
 # pylint: disable=too-many-branches,invalid-name
 @cli.command()
 @click.option("--apply", "-a", is_flag=True, default=False, help="Apply changes.")
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 @click.argument('hostname')
 def delete_service_unbound_host_overrides_by_hostname(
-        hostname: str,
-        apply: bool,
-        loglevel: str = None,
+    hostname: str,
+    apply: bool,
+    loglevel: str = None,
 ) -> None:
-    """ Delete Unbound Host Overrides by hostname
+    """Delete Unbound Host Overrides by hostname
 
     HOSTNAME        : the hostname to perform the dig resolve.
     """
     client = get_client(loglevel)
-    host_override_list = client.get_service_unbound_host_overrides_by_hostname(
-        hostname=hostname)
+    host_override_list = client.get_service_unbound_host_overrides_by_hostname(hostname=hostname)
 
     for host_override in host_override_list:
-        logger.debug("host_override=%s" % host_override)
+        logger.debug('host_override=%s', host_override)
         host_override_id = host_override['id']
         logger.warning("Target:")
         logger.info("{:10} {}", host_override_id, host_override)
         if questionary.confirm("Please confirm deletion: ").ask():
             logger.debug("deleting item {}", host_override)
-            host_override_result_data: List[Dict[str, str]] = client.delete_service_unbound_host_override_by_id(
-                id=host_override_id,
-                apply=apply
+            host_override_result_data: list[dict[str, str]] = client.delete_service_unbound_host_override_by_id(
+                id=host_override_id, apply=apply
             )
 
             logger.info(host_override_result_data)
@@ -1143,112 +1155,116 @@ def delete_service_unbound_host_overrides_by_hostname(
 @cli.command()
 @click.argument('hostname')
 @click.argument('dns_nameserver')
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 def dig_host_ip_list(
-        hostname: str,
-        dns_nameserver: str,
-        loglevel: str = None,
+    hostname: str,
+    dns_nameserver: str,
+    loglevel: str = None,
 ) -> None:
-    """ Perform dig for hostname using specified dns nameserver
+    """Perform dig for hostname using specified dns nameserver
 
     HOSTNAME        : the hostname to perform the dig resolve.\n
     DNS_NAMESERVER  : the dns server to perform the resolve.\n
     """
     client = get_client(loglevel)
-    logger.debug("host_list=%s" % host_list)
-    logger.debug("dns_nameserver=%s" % dns_nameserver)
-    host_list: List[str] = client.dig_host_ip_list(hostname=hostname, dns_nameserver=dns_nameserver)
+    host_list: list[str] = client.dig_host_ip_list(hostname=hostname, dns_nameserver=dns_nameserver)
+    logger.debug('host_list=%s', host_list)
+    logger.debug('dns_nameserver=%s', dns_nameserver)
 
 
 # pylint: disable=too-many-branches,invalid-name
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 @click.argument('hostname')
 @click.argument('dns_nameservers')
 def dns_resolve_host_ip_list(
-        hostname: str,
-        dns_nameservers: str,
-        loglevel: str = None,
+    hostname: str,
+    dns_nameservers: str,
+    loglevel: str = None,
 ) -> None:
-    """ Perform dns resolve for hostname using specified dns nameserver
+    """Perform dns resolve for hostname using specified dns nameserver
 
     HOSTNAME        : the hostname to perform the dig resolve.\n
     DNS_NAMESERVER  : the dns server to perform the resolve.\n
     """
     client = get_client(loglevel)
     # dns_nameserver_list = dns_nameservers.split(',')
-    dns_nameserver_list: List[str] = dns_nameservers.split(',')
+    dns_nameserver_list: list[str] = dns_nameservers.split(',')
 
-    host_list: List[str] = client.dns_resolve_host_ip_list(
-        hostname=hostname,
-        dns_nameservers=dns_nameserver_list
-    )
+    host_list: list[str] = client.dns_resolve_host_ip_list(hostname=hostname, dns_nameservers=dns_nameserver_list)
 
-    logger.debug("host_list=%s" % host_list)
+    logger.debug('host_list=%s', host_list)
 
 
 # pylint: disable=too-many-branches,invalid-name
 @cli.command()
-@click.option("--loglevel", "-l", default="INFO", help="Logging level: [DEBUG, INFO, WARN, ERROR]",
-              type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False))
+@click.option(
+    "--loglevel",
+    "-l",
+    default="INFO",
+    help="Logging level: [DEBUG, INFO, WARN, ERROR]",
+    type=click.Choice(['DEBUG', 'INFO', 'WARN', 'ERROR'], case_sensitive=False),
+)
 @click.option("--apply", "-a", is_flag=True, default=False, help="Apply changes.")
 @click.argument('hostname')
 @click.argument('dns_nameserver')
 def sync_host_ip_list(
-        hostname: str,
-        dns_nameserver: str,
-        apply: bool,
-        loglevel: str = None,
+    hostname: str,
+    dns_nameserver: str,
+    apply: bool,
+    loglevel: str = None,
 ) -> None:
-    """ Synchronize host ip list for specified dns nameserver to pfsense unbound with respective host overrides
+    """Synchronize host ip list for specified dns nameserver to pfsense unbound with respective host overrides
 
     HOSTNAME        : the host name of the unbound dns override.\n
     DNS_NAMESERVER  : the dns server to perform the resolve.
     """
     client = get_client(loglevel)
-    host_ip_list: List[str] = client.dig_host_ip_list(hostname=hostname, dns_nameserver=dns_nameserver)
+    host_ip_list: list[str] = client.dig_host_ip_list(hostname=hostname, dns_nameserver=dns_nameserver)
 
-    logger.debug("host_ip_list=%s" % host_ip_list)
+    logger.debug('host_ip_list=%s', host_ip_list)
 
     ip_list = sorted(host_ip_list)
-    logger.debug("ip_list=%s" % ip_list)
+    logger.debug('ip_list=%s', ip_list)
 
     ip_list_string = ','.join(ip_list)
-    logger.debug("ip_list_string=%s" % ip_list_string)
+    logger.debug('ip_list_string=%s', ip_list_string)
 
     (host, domain) = hostname.split('.', 1)
 
-    host_override_list = client.get_service_unbound_host_overrides_by_hostname(
-        hostname=hostname)
+    host_override_list = client.get_service_unbound_host_overrides_by_hostname(hostname=hostname)
 
-    logger.debug("host_override_list=%s" % host_override_list)
+    logger.debug('host_override_list=%s', host_override_list)
 
     for host_override in host_override_list:
-        logger.debug("host_override=%s" % host_override)
+        logger.debug('host_override=%s', host_override)
         host_override_ip_list = host_override['ip']
         if host_override_ip_list != ip_list_string:
             host_override_id = host_override['id']
-            client.delete_service_unbound_host_override_by_id(
-                id=host_override_id,
-                apply=apply)
+            client.delete_service_unbound_host_override_by_id(id=host_override_id, apply=apply)
         else:
-            logger.debug("host_override already exists => [%s]" % host_override)
+            logger.debug('host_override already exists => [%s]', host_override)
             return
 
-    host_override = {
-        'host': host,
-        'domain': domain,
-        'ip': ip_list,
-        'apply': apply
-    }
-    kwargs: Dict[str, Any] = {"data": host_override}
+    host_override = {'host': host, 'domain': domain, 'ip': ip_list, 'apply': apply}
+    kwargs: dict[str, Any] = {"data": host_override}
 
-    logger.debug("kwargs=%s" % kwargs)
+    logger.debug('kwargs=%s', kwargs)
 
     host_override_result = client.add_service_unbound_host_override(**kwargs)
-    host_override_result_data: List[Dict[str, str]] = host_override_result.data
+    host_override_result_data: list[dict[str, str]] = host_override_result.data
 
     logger.info(host_override_result_data)
 

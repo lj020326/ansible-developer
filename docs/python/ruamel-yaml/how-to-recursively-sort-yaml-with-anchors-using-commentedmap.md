@@ -293,7 +293,7 @@ elem2:
 
 def diff_yaml(self, data, s, fnin="in", fnout="out"):
     # dump data if necessary and compare with s
-    inl = [l.rstrip() + '\n' for l in s.splitlines()]   # trailing space at end of line disregarded
+    inl = [l.rstrip() + '\n' for l in s.splitlines()]  # trailing space at end of line disregarded
     if not isinstance(data, str):
         buf = ruamel.yaml.compat.StringIO()
         self.dump(data, buf)
@@ -307,12 +307,12 @@ def diff_yaml(self, data, s, fnin="in", fnout="out"):
         result = False
     return result
 
+
 ruamel.yaml.YAML.diff = diff_yaml
 
 yaml = ruamel.yaml.YAML()
 # yaml.indent(mapping=4, sequence=4, offset=2)
 yaml.boolean_representation = ["False", "True"]
-
 ```
 
 Then make sure your expected output is valid, and can be round-tripped:
@@ -342,6 +342,7 @@ def recursive_sort_mappings(s):
         value = s.pop(key)
         recursive_sort_mappings(value)
         s.insert(0, key, value)
+
 
 din = yaml.load(yaml_in)
 recursive_sort_mappings(din)
@@ -418,21 +419,22 @@ Third you need the merge key to move to the top of mapping if it is somewhere el
 ```python
 from ruamel.yaml.comments import merge_attrib
 
+
 def recursive_sort_mappings(s, level=0):
     if isinstance(s, list):
         for elem in s:
-            recursive_sort_mappings(elem, level=level+1)
+            recursive_sort_mappings(elem, level=level + 1)
         return
     if not isinstance(s, dict):
         return
     merge = getattr(s, merge_attrib, [None])[0]
     if merge is not None and merge[0] != 0:  # << not in first position, move it
-       setattr(s, merge_attrib, [(0, merge[1])])
+        setattr(s, merge_attrib, [(0, merge[1])])
 
-    for key in sorted(s._ok): # _ok -> set of Own Keys, i.e. not merged in keys
+    for key in sorted(s._ok):  # _ok -> set of Own Keys, i.e. not merged in keys
         value = s[key]
         # print('v1', level, key, super(ruamel.yaml.comments.CommentedMap, s).keys())
-        recursive_sort_mappings(value, level=level+1)
+        recursive_sort_mappings(value, level=level + 1)
         # print('v2', level, key, super(ruamel.yaml.comments.CommentedMap, s).keys())
         s.move_to_end(key)
 

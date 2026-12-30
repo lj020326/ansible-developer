@@ -9,11 +9,13 @@
 # Copyright (C) Interoute Communications Limited, 2014
 
 from __future__ import print_function
-import vdc_api_call as vdc
+
 import getpass
 import json
 import os
 import pprint
+
+import vdc_api_call as vdc
 
 if __name__ == '__main__':
     cloudinit_scripts_dir = 'cloudinit-scripts'
@@ -31,17 +33,17 @@ if __name__ == '__main__':
                 pass
     else:
         print('API url (e.g. http://10.220.18.115:8080/client/api):', end='')
-        api_url = raw_input()
+        api_url = input()
         print('API key:', end='')
-        apiKey = raw_input()
+        apiKey = input()
         secret = getpass.getpass(prompt='API secret:')
 
     # Create the api access object
     api = vdc.VDCApiCall(api_url, apiKey, secret)
 
     # Ask for the VM id
-    print ('Enter value of the VM ID:')
-    id = raw_input()
+    print('Enter value of the VM ID:')
+    id = input()
 
     # Reset password for the VM
     request = {
@@ -53,12 +55,17 @@ if __name__ == '__main__':
     jobresult = api.wait_for_job(job_id)
 
     try:
-        print("***Success. The admin/root password of VM '%s' (with OS type: %s) has been reset to: %s" % (
-            jobresult['virtualmachine']['name'],
-            jobresult['virtualmachine']['templatename'],
-            jobresult['virtualmachine']['password']
-        ))
+        print(
+            "***Success. The admin/root password of VM '%s' (with OS type: %s) has been reset to: %s"
+            % (
+                jobresult['virtualmachine']['name'],
+                jobresult['virtualmachine']['templatename'],
+                jobresult['virtualmachine']['password'],
+            )
+        )
     except KeyError:
-        print('***API call failed. There was an error in attempting to change the password. Check the job output below.')
+        print(
+            '***API call failed. There was an error in attempting to change the password. Check the job output below.'
+        )
         pprint.pprint(jobresult)
         print("***End of job output**********************")

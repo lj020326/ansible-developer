@@ -10,6 +10,7 @@
 # Copyright (C) Interoute Communications Limited, 2014
 
 from __future__ import print_function
+
 import base64
 import hashlib
 import hmac
@@ -17,16 +18,19 @@ import json
 import sys
 import time
 import urllib
+
 import urllib2
+
 
 class VDCApiCall(object):
     """
-        Class for making signed API calls to the Interoute VDC.
+    Class for making signed API calls to the Interoute VDC.
     """
+
     def __init__(self, api_url, apiKey, secret):
         """
-            Initialise the signed API call object with the URL and the
-            required API key and Secret key.
+        Initialise the signed API call object with the URL and the
+        required API key and Secret key.
         """
         self.api_url = api_url
         self.apiKey = apiKey
@@ -34,33 +38,19 @@ class VDCApiCall(object):
 
     def request(self, args):
         """
-            Form the request based on the provided args and using the apikey
-            and secret. This ensures the request has the correct signature
-            calculated.
+        Form the request based on the provided args and using the apikey
+        and secret. This ensures the request has the correct signature
+        calculated.
         """
         args['apiKey'] = self.apiKey
 
         request = zip(args.keys(), args.values())
         request.sort(key=lambda x: x[0].lower())
-        request_data = "&".join(["=".join([r[0], urllib.quote_plus(str(r[1]))])
-                                for r in request])
+        request_data = "&".join(["=".join([r[0], urllib.quote_plus(str(r[1]))]) for r in request])
         hashStr = "&".join(
-            [
-                "=".join(
-                    [r[0].lower(),
-                     str.lower(urllib.quote_plus(str(r[1]))).replace(
-                         "+", "%20"
-                     )]
-                ) for r in request
-            ]
+            ["=".join([r[0].lower(), str.lower(urllib.quote_plus(str(r[1]))).replace("+", "%20")]) for r in request]
         )
-        sig = urllib.quote_plus(base64.b64encode(
-            hmac.new(
-                self.secret,
-                hashStr,
-                hashlib.sha1
-            ).digest()
-        ).strip())
+        sig = urllib.quote_plus(base64.b64encode(hmac.new(self.secret, hashStr, hashlib.sha1).digest()).strip())
 
         request_data += "&signature=%s" % sig
 
@@ -71,10 +61,7 @@ class VDCApiCall(object):
             print('HTTP Error: %s' % error.code)
             description = str(error.info())
             description = description.split('\n')
-            description = [line
-                           for line
-                           in description
-                           if line.startswith('X-Description: ')]
+            description = [line for line in description if line.startswith('X-Description: ')]
 
             if len(description) > 0:
                 description = description[0].split(':', 1)[-1].lstrip()
@@ -87,16 +74,16 @@ class VDCApiCall(object):
 
     def wait_for_job(self, job_id, delay=2, display_progress=True):
         """
-            Wait for the given job ID to return a result.
-            Sleeps for 'delay' seconds between each check for the job
-            finishing- default 2.
-            Will output a '.' for every 'delay' if 'display_progress' is true.
+        Wait for the given job ID to return a result.
+        Sleeps for 'delay' seconds between each check for the job
+        finishing- default 2.
+        Will output a '.' for every 'delay' if 'display_progress' is true.
         """
         request = {
             'jobid': job_id,
         }
 
-        while(True):
+        while True:
             result = self.queryAsyncJobResult(request)
             if display_progress:
                 print('.', end='')
@@ -111,6 +98,7 @@ class VDCApiCall(object):
             if kwargs:
                 return self._make_request(name, kwargs)
             return self._make_request(name, args[0])
+
         return handlerFunction
 
     def _make_request(self, command, args):

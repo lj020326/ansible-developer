@@ -23,7 +23,6 @@ Developer environment bootstrap, shell customization, and Ansible/infrastructure
 ansible-developer/
 ├── install-ansibledev.sh          # Cross-platform installer (macOS, Linux, MSYS2)
 ├── install-ansibledev-pvt.sh      # Internal/private remote installer wrapper
-├── install-ansibledev-local.sh    # Symlink -> files/scripts/ansible/install-ansibledev-local.sh
 ├── sync-bashenv.sh                # Symlink -> files/scripts/sync-bashenv.sh
 ├── pytest.ini                     # Pytest configuration (pythonpath = files/scripts/python)
 ├── requirements.txt               # Python dependencies for development & testing
@@ -80,7 +79,7 @@ bash -c "$(curl -fsSL "${INSTALL_REMOTE_SCRIPT}")"
 If you already have a local copy or want to invoke the local script directly:
 
 ```bash
-bash install-ansibledev-local.sh
+./install-ansibledev.sh -G
 ```
 
 `install-ansibledev.sh` supports options including `-L [ERROR|WARN|INFO|TRACE|DEBUG]`, `-r [GIT_REMOTE_URL]`, `-v`, and `-h`, and can run with `NONINTERACTIVE=1` or `CI=1`.

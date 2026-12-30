@@ -2,7 +2,7 @@
 # shellcheck disable=SC2139
 
 log_prefix_aliases=".bash_aliases:"
-echo "${log_prefix_aliases} configuring shell aliases..."
+log_info "${log_prefix_aliases} configuring shell aliases..."
 
 #
 # Some example alias instructions
@@ -133,6 +133,7 @@ alias getcertinfo="openssl x509 -text -noout -in"
 alias getcertfingerprint="get_cert_fingerprint"
 alias gethostcertinfo="get_host_cert_info"
 alias findcertsbyserialnumber="find_certs_by_serial_number"
+alias validatesslcurl="validate-ssl-endpoint.sh"
 alias validatehostcert="validate_host_cert.py"
 alias fixchromedns="sudo fix-chrome-dns.sh"
 
@@ -153,6 +154,7 @@ alias rsyncisofile="rsync -arP -e'ssh -o StrictHostKeyChecking=no' --rsync-path 
 alias rsync_cacerts="rsync -arog --update -e'ssh -o StrictHostKeyChecking=no' --rsync-path 'sudo -u root rsync' \
   /usr/local/ssl/ \
   administrator@vcontrol01.johnson.int:/usr/local/ssl/"
+alias listcertdir="ls -Fla /usr/local/ssl/certs"
 
 #alias rsyncnew='rsync -arv --no-links --update --progress --exclude=node_modules --exclude=venv /jdrive/media/torrents/completed/new /x/save/movies/; rm /jdrive/media/torrents/completed/new/*'
 alias rsyncmirror='rsync -ar --info=progress2 --delete --update'
@@ -184,11 +186,11 @@ alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo
 alias dnsresetwin="ipconfig //flushdns"
 
 ## ref: https://apple.stackexchange.com/questions/14980/why-are-dot-underscore-files-created-and-how-can-i-avoid-them
-alias dot-turd-show="find . -type f \( -name '._*' -o -name '.DS_Store' -o -name 'SystemOut.log' \) -print"
-alias dot-turd-rm="find . -type f \( -name '._*' -o -name '.DS_Store' -o -name 'SystemOut.log' \) -print -delete"
-
-alias dot-file-show="find . -type f -name '.*' -print"
-alias dot-file-rm="find . -type f -name '.*' -print -delete"
+## ref: https://apple.stackexchange.com/questions/14980/why-are-dot-underscore-files-created-and-how-can-i-avoid-them
+alias dot-turd-show="dot_turd_show"
+alias dot-turd-rm="dot_turd_rm"
+alias dot-file-show="dot_file_show"
+alias dot-file-rm="dot_file_rm"
 
 alias convertpdf2imagepdf="convert_pdf_to_image_pdf.py"
 
@@ -283,7 +285,7 @@ alias cagetaccountpwd="ca_get_account_pwd"
 
 ## ref: https://askubuntu.com/questions/20865/is-it-possible-to-remove-a-particular-host-key-from-sshs-known-hosts-file
 alias sshclearhostkey='ssh-keygen -R'
-alias sshresetkeys="ssh_reset_key"
+alias sshresetkeys="ssh_reset_keys"
 
 alias create-crypt-passwd="openssl passwd -1 "
 alias verifyhtpasswd="verify_htpasswd.py"
@@ -502,7 +504,7 @@ alias verifypythonsslconnection="verify_ssl_connection.py"
 alias dockerlogin="docker_login"
 
 if [[ "${PLATFORM}" =~ ^(MSYS|MINGW32|MINGW64)$ ]]; then
-    echo "${log_prefix_aliases} setting aliases specific to MSYS/MINGW platform"
+    log_info "${log_prefix_aliases} setting aliases specific to MSYS/MINGW platform"
 
     alias flushdns="ipconfig //flushdns"
 
@@ -533,8 +535,7 @@ if [[ "${PLATFORM}" =~ ^(MSYS|MINGW32|MINGW64)$ ]]; then
     alias open='start'
 
 elif [[ "${PLATFORM}" == *"DARWIN"* ]]; then
-    echo "${log_prefix_aliases} setting aliases for DARWIN env"
-    echo ""
+    log_info "${log_prefix_aliases} setting aliases for DARWIN env"
     # alias emacs='emacs -q --load "${HOME}/.emacs.d/init.el"'
 
     ## If permissions keep breaking repeatedly, the local networkextension database file

@@ -5,16 +5,16 @@ Connects to an endpoint via TLS, inspects certificate chains, checks expiration,
 validates trust chains, and verifies hostnames against Subject Alternative Names (SAN).
 """
 
-import os
-import sys
-import ssl
-import socket
 import argparse
 import fnmatch
 import logging
+import os
+import socket
+import ssl
+import sys
+from argparse import RawTextHelpFormatter
 from datetime import datetime, timezone
 from urllib.parse import urlparse
-from argparse import RawTextHelpFormatter
 
 # Script metadata matching template structure
 __scriptName__ = os.path.basename(sys.argv[0])
@@ -59,7 +59,7 @@ def parse_endpoint(endpoint_str):
 
 def get_certificate_details(host, port, timeout=5):
     """Connects to the endpoint via TLS and retrieves the peer certificate dict."""
-    log.debug(f"Creating SSL context and loading default system CAs...")
+    log.debug("Creating SSL context and loading default system CAs...")
     context = ssl.create_default_context()
     context.load_default_certs()
 
@@ -68,7 +68,7 @@ def get_certificate_details(host, port, timeout=5):
     context.verify_mode = ssl.CERT_OPTIONAL
 
     try:
-        log.debug(f"Establishing TCP connection to {host}:{port}...")
+        log.debug('Establishing TCP connection to %s:%s...', host, port)
         with socket.create_connection((host, port), timeout=timeout) as sock:
             with context.wrap_socket(sock, server_hostname=host) as ssock:
                 cert_dict = ssock.getpeercert()
@@ -78,12 +78,8 @@ def get_certificate_details(host, port, timeout=5):
                 verify_context.load_default_certs()
                 verify_error = None
                 try:
-                    with socket.create_connection(
-                        (host, port), timeout=timeout
-                    ) as vsock:
-                        with verify_context.wrap_socket(
-                            vsock, server_hostname=host
-                        ) as _:
+                    with socket.create_connection((host, port), timeout=timeout) as vsock:
+                        with verify_context.wrap_socket(vsock, server_hostname=host) as _:
                             pass
                 except ssl.SSLCertVerificationError as ve:
                     verify_error = f"CA/Trust Validation Failed: {ve.verify_message}"
@@ -124,9 +120,7 @@ def match_hostname_custom(cert_dict, target_hostname):
     all_allowed_names = sans + cn_list
     target_lower = target_hostname.lower()
 
-    log.debug(
-        f"Evaluating target hostname '{target_hostname}' against allowed SAN/CN list: {all_allowed_names}"
-    )
+    log.debug("Evaluating target hostname '%s' against allowed SAN/CN list: %s", target_hostname, all_allowed_names)
 
     for name in all_allowed_names:
         name_lower = name.lower()
@@ -142,9 +136,7 @@ def match_hostname_custom(cert_dict, target_hostname):
             if fnmatch.fnmatch(target_lower, name_lower):
                 return True
 
-    raise ValueError(
-        f"hostname '{target_hostname}' doesn't match any allowed SAN/CN entries: {all_allowed_names}"
-    )
+    raise ValueError(f"hostname '{target_hostname}' doesn't match any allowed SAN/CN entries: {all_allowed_names}")
 
 
 def validate_certificate(endpoint, target_hostname=None):
@@ -152,20 +144,21 @@ def validate_certificate(endpoint, target_hostname=None):
     try:
         host, port = parse_endpoint(endpoint)
     except Exception as e:
-        log.error(f"Failed to parse endpoint '{endpoint}': {e}")
+        log.error("Failed to parse endpoint '%s': %s", endpoint, e)
         return False
 
     validate_host = target_hostname if target_hostname else host
 
-    log.info(
-        f"Connecting to {host}:{port} (Validating for hostname: '{validate_host}')..."
-    )
+    log.info("Connecting to %s:%s (Validating for hostname: '%s')...", host, port, validate_host)
 
     cert_dict, verification_error = get_certificate_details(host, port)
 
     if not cert_dict:
         log.error(
-            f"Could not retrieve certificate from {host}:{port}. Error: {verification_error or 'Unknown connection error'}"
+            'Could not retrieve certificate from %s:%s. Error: %s',
+            host,
+            port,
+            verification_error or 'Unknown connection error',
         )
         return False
 
@@ -183,18 +176,14 @@ def validate_certificate(endpoint, target_hostname=None):
     not_yet_valid = False
 
     try:
-        not_after = datetime.strptime(not_after_str, date_format).replace(
-            tzinfo=timezone.utc
-        )
-        not_before = datetime.strptime(not_before_str, date_format).replace(
-            tzinfo=timezone.utc
-        )
+        not_after = datetime.strptime(not_after_str, date_format).replace(tzinfo=timezone.utc)
+        not_before = datetime.strptime(not_before_str, date_format).replace(tzinfo=timezone.utc)
         if now > not_after:
             expired = True
         if now < not_before:
             not_yet_valid = True
     except Exception as e:
-        log.debug(f"Date parsing warning: {e}")
+        log.debug('Date parsing warning: %s', e)
 
     # 3. Check Hostname / SAN Match using our built-in robust matcher
     hostname_matched = True
@@ -216,11 +205,7 @@ def validate_certificate(endpoint, target_hostname=None):
     print("\nCert Extension SAN:")
     print("  Not Critical")
     for san in sans:
-        prefix = (
-            "IP Address"
-            if any(char.isdigit() for char in san) and "." in san
-            else "DNS Name"
-        )
+        prefix = "IP Address" if any(char.isdigit() for char in san) and "." in san else "DNS Name"
         print(f"  {prefix}: {san}")
     print("-" * 37)
 
@@ -239,14 +224,12 @@ def validate_certificate(endpoint, target_hostname=None):
         )
 
     if failures:
-        log.error(f"Validation failed for '{validate_host}':")
+        log.error("Validation failed for '%s':", validate_host)
         for fail in failures:
-            log.error(f"  - {fail}")
+            log.error('  - %s', fail)
         return False
     else:
-        log.info(
-            f"SUCCESS: Certificate for '{validate_host}' is valid, trusted, unexpired, and matches SANs!"
-        )
+        log.info("SUCCESS: Certificate for '%s' is valid, trusted, unexpired, and matches SANs!", validate_host)
         return True
 
 
@@ -285,9 +268,7 @@ Examples of use:
         default=None,
     )
 
-    parser.add_argument(
-        "endpoint", help="Target endpoint as HOST, HOST:PORT, or https://HOST:PORT"
-    )
+    parser.add_argument("endpoint", help="Target endpoint as HOST, HOST:PORT, or https://HOST:PORT")
 
     args = parser.parse_args()
 

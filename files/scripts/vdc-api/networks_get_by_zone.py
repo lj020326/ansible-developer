@@ -9,11 +9,12 @@
 # Copyright (C) Interoute Communications Limited, 2014
 
 from __future__ import print_function
-import vdc_api_call as vdc
+
 import getpass
 import json
 import os
 
+import vdc_api_call as vdc
 
 if __name__ == '__main__':
     cloudinit_scripts_dir = 'cloudinit-scripts'
@@ -31,35 +32,28 @@ if __name__ == '__main__':
                 pass
     else:
         print('API url (e.g. http://10.220.18.115:8080/client/api):', end='')
-        api_url = raw_input()
+        api_url = input()
         print('API key:', end='')
-        apiKey = raw_input()
+        apiKey = input()
         secret = getpass.getpass(prompt='API secret:')
 
     # Create the api access object
     api = vdc.VDCApiCall(api_url, apiKey, secret)
 
-    #THE CODE ABOVE HERE YOU DO NOT NEED TO CHANGE.
+    # THE CODE ABOVE HERE YOU DO NOT NEED TO CHANGE.
 
-    #THE CODE BELOW IS WHERE YOU MAKE THE API CALL AND
-    #PROCESS THE DATA THAT IS IN THE RESPONSE
+    # THE CODE BELOW IS WHERE YOU MAKE THE API CALL AND
+    # PROCESS THE DATA THAT IS IN THE RESPONSE
 
     # (1) Get the zone ID
-    zone_id = raw_input('ID of the zone?:')
+    zone_id = input('ID of the zone?:')
 
     # (2) contents of the request
-    request = {
-     'zoneid': zone_id
-    }
+    request = {'zoneid': zone_id}
 
     # (3) send the request to the API server
     result = api.listNetworks(request)
 
     # (4) print out selected parts of the response data
     for network in result['network']:
-        print('%s: %s (gateway: %s, cidr: %s)' % (
-         network['id'],
-         network['name'],
-         network['gateway'],
-         network['cidr']
-    ))
+        print('%s: %s (gateway: %s, cidr: %s)' % (network['id'], network['name'], network['gateway'], network['cidr']))

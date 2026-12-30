@@ -21,7 +21,7 @@ Collection of standalone Python (and companion shell/PowerShell) operational, va
 | `cloudstack_api_keys.py` / `cloudstack_helper.py`                         | CloudStack                | Legacy CloudStack API key management and TCP/API health-check helpers.                                                                                          |
 | `pyenv-install.sh` / `pyenv-install.ps1`                                  | Environment Setup         | Cross-platform bootstrap installers for `pyenv` / `pyenv-win` and Python runtimes.                                                                              |
 | `verify_user_passwd.py` / `sketchpaint.py`                                | Legacy / Misc             | Local `/etc/shadow` password verification helper and legacy Tkinter drawing script.                                                                             |
-| `TESTING.md` & `tests/unit/`                                              | Testing                   | Unit test documentation and `pytest` suites (`test_fix_shellchecks.py`, `test_redact.py`).                                                                      |
+| `TESTING.md` & `tests/unit/`                                              | Testing                   | Unit test documentation and `pytest` suites (`test_fix_shellchecks.py`, `test_redact.py`, `test_sync_records_bidirectional.py`).                               |
 
 ---
 
@@ -118,6 +118,7 @@ When cleaning up a repository with hundreds or thousands of pre-existing ShellCh
 2. **Run the unit test suite** (and `pre-commit` / `shellcheck` checks if configured):
    ```bash
    pytest -v files/scripts/python/tests/unit/test_fix_shellchecks.py
+   pytest -v files/scripts/python/tests/unit/test_redact.py
    ```
 3. **Stage, commit, and push** each logical batch of fixes:
    ```bash

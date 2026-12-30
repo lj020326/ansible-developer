@@ -1,21 +1,19 @@
 #!/usr/bin/env python3
 
-import os
-import sys
 import argparse
-from argparse import RawTextHelpFormatter
 import logging
 import logging.handlers
+import os
+import sys
+from argparse import RawTextHelpFormatter
 
-from pdf2image import convert_from_path
-from pdf2image import pdfinfo_from_path
+from pdf2image import convert_from_path, pdfinfo_from_path
+
 # from pdf2image.exceptions import (
 # PDFInfoNotInstalledError,
 # PDFPageCountError,
 # PDFSyntaxError
 # )
-
-from PIL import Image
 
 # requirements:
 # pip install pillow pdf2image
@@ -59,9 +57,9 @@ def convert_pdf_to_image_pdf(pdf_path, output_path, dpi=400):
     else:
         dpi = 400
 
-    log.info(f"Converting: {pdf_path} -> {output_path} (DPI: {dpi})")
+    log.info('Converting: %s -> %s (DPI: %s)', pdf_path, output_path, dpi)
     page_count = pdfinfo_from_path(pdf_path)["Pages"]
-    log.debug("page_count: "+str(page_count))
+    log.debug('page_count: %s', str(page_count))
     if log.level == logging.DEBUG:
         try:
             # pdf_info = pdfinfo_from_path(pdf_path, poppler_path=poppler_path)
@@ -80,24 +78,19 @@ def convert_pdf_to_image_pdf(pdf_path, output_path, dpi=400):
         # images = convert_from_path(pdf_path, dpi=dpi)
         images = convert_from_path(pdf_path, dpi=dpi)
         if images:
-            images[0].save(
-                output_path,
-                format="PDF",
-                resolution=100.0,
-                save_all=True,
-                append_images=images[1:]
-            )
+            images[0].save(output_path, format="PDF", resolution=100.0, save_all=True, append_images=images[1:])
             log.info("Success: File saved.")
         else:
             log.error("Error: No pages found in PDF or conversion failed.")
     except Exception as e:
-        log.error(f"Failed to convert: {e}")
+        log.error('Failed to convert: %s', e)
 
 
 # ------------------------------------------------------
 # Name: main()
 # Role: parse CLI args and call function to add/update/remove/list tomcat datasources
 # ------------------------------------------------------
+
 
 def main(argv):
     prog_usage = '''
@@ -110,21 +103,20 @@ Examples of use:
 {0} -l DEBUG input.pdf
 '''.format(__scriptName__)
 
-    parser = argparse.ArgumentParser(formatter_class=RawTextHelpFormatter,
-                                     description="Convert PDF to image-based PDF",
-                                     epilog=prog_usage)
+    parser = argparse.ArgumentParser(
+        formatter_class=RawTextHelpFormatter, description="Convert PDF to image-based PDF", epilog=prog_usage
+    )
 
     group = parser.add_mutually_exclusive_group()
     group.add_argument("-l", "--loglevel", choices=['DEBUG', 'INFO', 'WARN', 'ERROR'], help="log level")
     group.add_argument("-d", "--dpi", type=int, help="dpi (e.g., 300, 600)")
 
-    parser.add_argument('input_pdf_file_path',
-                        help="Input pdf file path")
+    parser.add_argument('input_pdf_file_path', help="Input pdf file path")
 
     # Changed nargs to '?' to make this optional
-    parser.add_argument('output_pdf_file_path',
-                        nargs='?',
-                        help="Optional: Output pdf file path (defaults to input path with suffix)")
+    parser.add_argument(
+        'output_pdf_file_path', nargs='?', help="Optional: Output pdf file path (defaults to input path with suffix)"
+    )
 
     # parser.add_argument('args', nargs=argparse.REMAINDER)
     # parser.add_argument('args', nargs='?')
@@ -134,12 +126,12 @@ Examples of use:
 
     if args.loglevel:
         log.setLevel(args.loglevel)
-        log.debug("set loglevel to [%s]" % loglevel)
+        log.debug('set loglevel to [%s]', loglevel)
 
     log.debug("started")
 
     if additional_args:
-        log.debug("additional args=%s" % additional_args)
+        log.debug('additional args=%s', additional_args)
 
     # Logic to handle default output path
     input_path = args.input_pdf_file_path
@@ -155,5 +147,5 @@ Examples of use:
     log.debug("finished")
 
 
-if (__name__ == '__main__') or (__name__ == 'main'):
+if __name__ in {'__main__', 'main'}:
     main(sys.argv)

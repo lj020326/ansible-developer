@@ -67,14 +67,23 @@ def joinpath(folder, filename):
 
 
 def printkey(i, offset, smc_key, smc_data):
-    print(str(i + 1).zfill(3)
-          + ' ' + hex(offset)
-          + ' ' + smc_key[0][::-1].decode('UTF-8')
-          + ' ' + str(smc_key[1]).zfill(2)
-          + ' ' + smc_key[2][::-1].replace(b'\x00', b' ').decode('UTF-8')
-          + ' ' + '{0:#0{1}x}'.format(smc_key[3], 4)
-          + ' ' + hex(smc_key[4])
-          + ' ' + bytetohex(smc_data))
+    print(
+        str(i + 1).zfill(3)
+        + ' '
+        + hex(offset)
+        + ' '
+        + smc_key[0][::-1].decode('UTF-8')
+        + ' '
+        + str(smc_key[1]).zfill(2)
+        + ' '
+        + smc_key[2][::-1].replace(b'\x00', b' ').decode('UTF-8')
+        + ' '
+        + '{0:#0{1}x}'.format(smc_key[3], 4)
+        + ' '
+        + hex(smc_key[4])
+        + ' '
+        + bytetohex(smc_data)
+    )
 
 
 def set_bit(value, bit):
@@ -110,8 +119,11 @@ def patchelf(f, oldoffset, newoffset):
     e_shnum = struct.unpack('=H', f.read(2))[0]
     e_shstrndx = struct.unpack('=H', f.read(2))[0]
 
-    print('e_shoff: 0x{:x} e_shentsize: 0x{:x} e_shnum:0x{:x} e_shstrndx:0x{:x}'.format(e_shoff, e_shentsize,
-                                                                                        e_shnum, e_shstrndx))
+    print(
+        'e_shoff: 0x{:x} e_shentsize: 0x{:x} e_shnum:0x{:x} e_shstrndx:0x{:x}'.format(
+            e_shoff, e_shentsize, e_shnum, e_shstrndx
+        )
+    )
 
     for i in range(0, e_shnum):
         f.seek(e_shoff + i * e_shentsize)
@@ -147,7 +159,6 @@ def patchkeys(f, key):
     # Do Until OSK1 read
     i = 0
     while True:
-
         # Read key into struct str and data byte str
         offset = key + (i * 72)
         f.seek(offset)
@@ -219,7 +230,6 @@ def patchkeys(f, key):
 
 def patchsmc(name, sharedobj):
     with open(name, 'r+b') as f:
-
         smc_old_memptr = 0
         smc_new_memptr = 0
 
@@ -230,11 +240,11 @@ def patchsmc(name, sharedobj):
 
         # Setup hex string for vSMC headers
         # These are the private and public key counts
-        smc_header_v0 = b'\xF2\x00\x00\x00\xF0\x00\x00\x00'
-        smc_header_v1 = b'\xB4\x01\x00\x00\xB0\x01\x00\x00'
+        smc_header_v0 = b'\xf2\x00\x00\x00\xf0\x00\x00\x00'
+        smc_header_v1 = b'\xb4\x01\x00\x00\xb0\x01\x00\x00'
 
         # Setup hex string for #KEY key
-        key_key = b'\x59\x45\x4B\x23\x04\x32\x33\x69\x75'
+        key_key = b'\x59\x45\x4b\x23\x04\x32\x33\x69\x75'
 
         # Setup hex string for $Adr key
         adr_key = b'\x72\x64\x41\x24\x04\x32\x33\x69\x75'

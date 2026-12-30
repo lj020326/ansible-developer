@@ -68,7 +68,7 @@ fetch_ca_certs() {
 # Process a single cert: check if CA, dedup, add if new
 process_cert() {
     local cert_file="$1"
-    if ! openssl x509 -in "$cert_file" -noout -text 2>/dev/null | grep -q "CA:TRUE"; then
+    if ! grep -q "CA:TRUE" < <(openssl x509 -in "$cert_file" -noout -text 2>/dev/null); then
         rm -f "$cert_file"
         return
     fi

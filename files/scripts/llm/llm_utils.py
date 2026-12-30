@@ -80,11 +80,7 @@ def _get_env_override(dot_path: str, default_value: Any) -> Any:
         candidates.insert(0, f"LLM_UTILS_{runtime}_{attr}")
     elif len(parts) >= 2:
         last_key = parts[-1].upper()
-        runtime = (
-            parts[-2].upper()
-            if not parts[-2].isdigit()
-            else (parts[-3].upper() if len(parts) >= 3 else None)
-        )
+        runtime = parts[-2].upper() if not parts[-2].isdigit() else (parts[-3].upper() if len(parts) >= 3 else None)
         if runtime and last_key in ["API_KEY", "URL", "API-KEY"]:
             candidates.insert(0, f"LLM_UTILS_{runtime}_{last_key}")
             candidates.insert(0, f"{runtime}_{last_key}")
@@ -126,9 +122,7 @@ def _parse_endpoints(raw_data: Any) -> List[Dict[str, str]]:
                     }
                     results.append(ep)
             elif isinstance(item, str) and item:
-                results.append(
-                    {"name": f"endpoint-{idx + 1}", "url": item, "api_key": ""}
-                )
+                results.append({"name": f"endpoint-{idx + 1}", "url": item, "api_key": ""})
     return results
 
 
@@ -137,7 +131,7 @@ def resolve_config_path(config_filename: str = "llm-config.yml") -> Optional[Pat
         explicit_path = Path(os.environ["LLM_CONFIG"]).resolve()
         if explicit_path.is_file():
             return explicit_path
-        log.warning(f"Explicit LLM_CONFIG path not found: {explicit_path}")
+        log.warning('Explicit LLM_CONFIG path not found: %s', explicit_path)
 
     cwd_path = Path.cwd() / config_filename
     if cwd_path.is_file():
@@ -167,7 +161,7 @@ def load_config(config_filename: str = "llm-config.yml") -> Dict[str, Any]:
 
     if config_path and config_path.is_file():
         try:
-            log.info(f"Loading configuration from: {config_path}")
+            log.info('Loading configuration from: %s', config_path)
             with open(config_path, "r", encoding="utf-8") as f:
                 raw_config = yaml.safe_load(f) or {}
         except Exception as e:
@@ -177,9 +171,7 @@ def load_config(config_filename: str = "llm-config.yml") -> Dict[str, Any]:
             )
             log.error("Failed to parse configuration file %s: %s", config_path, e)
     else:
-        log.warning(
-            "No configuration file found in CWD, Home, or Script directories. Using built-in defaults."
-        )
+        log.warning("No configuration file found in CWD, Home, or Script directories. Using built-in defaults.")
 
     def _resolve_dict(sub_tree: Dict[str, Any], prefix: str = "") -> Dict[str, Any]:
         resolved = {}
@@ -207,10 +199,7 @@ class LLMConfig:
         opts = cfg.get("options", {})
         self.connect_timeout = int(opts.get("connect_timeout", 5))
         self.max_timeout = int(opts.get("max_timeout", 120))
-        self.verify_tiers = [
-            int(x.strip())
-            for x in str(opts.get("verify_tiers", "30000,90000,140000")).split(",")
-        ]
+        self.verify_tiers = [int(x.strip()) for x in str(opts.get("verify_tiers", "30000,90000,140000")).split(",")]
 
 
 # =====================================================================
@@ -256,9 +245,7 @@ class LLMRuntime(ABC):
             for k, v in hdrs.items():
                 if k.lower() == "authorization":
                     parts = v.split(" ", 1)
-                    redacted_v = (
-                        f"{parts[0]} [REDACTED]" if len(parts) > 1 else "[REDACTED]"
-                    )
+                    redacted_v = f"{parts[0]} [REDACTED]" if len(parts) > 1 else "[REDACTED]"
                 else:
                     redacted_v = v
                 curl_cmd += f" -H '{k}: {redacted_v}'"
@@ -312,9 +299,7 @@ class LLMRuntime(ABC):
         pass
 
     @abstractmethod
-    def verify(
-        self, index: int, explicit_model: Optional[str], verify_tiers: List[int]
-    ) -> int:
+    def verify(self, index: int, explicit_model: Optional[str], verify_tiers: List[int]) -> int:
         pass
 
     def discover_generative_model(self) -> Optional[str]:
@@ -375,11 +360,7 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
             return None
         models = data.get("data", [])
         model_ids = [m.get("id") for m in models if m.get("id")]
-        generative = [
-            m
-            for m in model_ids
-            if not any(x in m.lower() for x in ["embed", "rerank", "bge", "minilm"])
-        ]
+        generative = [m for m in model_ids if not any(x in m.lower() for x in ["embed", "rerank", "bge", "minilm"])]
         return generative[0] if generative else (model_ids[0] if model_ids else None)
 
     def ping(self, index: int, explicit_model: Optional[str]):
@@ -390,9 +371,7 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
             return
 
         print("==========================================")
-        print(
-            f" {index}. Chat Completion Ping [{self.runtime_type.upper()}]: {self.url}"
-        )
+        print(f" {index}. Chat Completion Ping [{self.runtime_type.upper()}]: {self.url}")
         print(f" Target Model: {model}")
         print("==========================================")
 
@@ -413,9 +392,7 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
             print(f"Error: HTTP {status} - {data}")
         print()
 
-    def verify(
-        self, index: int, explicit_model: Optional[str], verify_tiers: List[int]
-    ) -> int:
+    def verify(self, index: int, explicit_model: Optional[str], verify_tiers: List[int]) -> int:
         base_url, target_url = self._get_target_and_base_urls()
         failed = 0
 
@@ -437,7 +414,7 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
             print(f"  Target Model: {model}")
             print(f"  [ok]   /v1/models → serving: {model}")
         else:
-            print(f"  [FAIL] /v1/models → no models listed or unreachable")
+            print("  [FAIL] /v1/models → no models listed or unreachable")
             print()
             return 1
 
@@ -486,34 +463,20 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
         tool_name = None
         if t_status == 200 and isinstance(t_data, dict):
             try:
-                tool_name = t_data["choices"][0]["message"]["tool_calls"][0][
-                    "function"
-                ]["name"]
+                tool_name = t_data["choices"][0]["message"]["tool_calls"][0]["function"]["name"]
             except Exception:
-                content = (
-                    t_data.get("choices", [{}])[0]
-                    .get("message", {})
-                    .get("content", "")
-                )
+                content = t_data.get("choices", [{}])[0].get("message", {}).get("content", "")
                 if "<function=" in content:
                     match = re.search(r"<function=([^>]+)", content)
                     if match:
                         tool_name = match.group(1)
 
         if 200 <= t_status < 300 and tool_name:
-            print(
-                f"  [ok]   tool-calls → model invoked {tool_name} (auto-tool-choice + parser active)"
-            )
+            print(f"  [ok]   tool-calls → model invoked {tool_name} (auto-tool-choice + parser active)")
         elif 200 <= t_status < 300:
-            print(
-                f"  [warn] tool-calls → HTTP 200 but no tool_calls returned (model declined; parser status uncertain)"
-            )
+            print("  [warn] tool-calls → HTTP 200 but no tool_calls returned (model declined; parser status uncertain)")
         else:
-            err_msg = (
-                t_data.get("error", {}).get("message", str(t_data))
-                if isinstance(t_data, dict)
-                else str(t_data)
-            )
+            err_msg = t_data.get("error", {}).get("message", str(t_data)) if isinstance(t_data, dict) else str(t_data)
             print(f"  [FAIL] tool-calls → HTTP {t_status}: {err_msg[:160]}")
             failed = 1
 
@@ -540,9 +503,7 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
                 err_msg = c_data.get("error", {}).get("message", "")
 
             if 200 <= c_status < 300:
-                print(
-                    f"  [ok]   context: {words} words → HTTP 200 (total_tokens={total_tokens})"
-                )
+                print(f"  [ok]   context: {words} words → HTTP 200 (total_tokens={total_tokens})")
             elif any(
                 k in err_msg.lower()
                 for k in [
@@ -552,13 +513,9 @@ class OpenAICompatibleRuntime(LLMRuntime, ABC):
                     "exceed",
                 ]
             ):
-                print(
-                    f"  [info] context: {words} words → HTTP {c_status} ceiling enforced: {err_msg[:140]}"
-                )
+                print(f"  [info] context: {words} words → HTTP {c_status} ceiling enforced: {err_msg[:140]}")
             else:
-                print(
-                    f"  [FAIL] context: {words} words → HTTP {c_status}: {err_msg[:140]}"
-                )
+                print(f"  [FAIL] context: {words} words → HTTP {c_status}: {err_msg[:140]}")
                 failed = 1
 
         print()
@@ -638,16 +595,12 @@ class OllamaRuntime(LLMRuntime):
     def discover_generative_model(self) -> Optional[str]:
         # Check /api/ps first, then /api/tags, filtering out non-generative models
         for endpoint_path in ["/api/ps", "/api/tags"]:
-            status, data = self.execute_request(
-                f"{self.url}{endpoint_path}", quiet=True
-            )
+            status, data = self.execute_request(f"{self.url}{endpoint_path}", quiet=True)
             if status == 200 and isinstance(data, dict):
                 models = data.get("models", [])
                 for m in models:
                     name = m.get("name", "")
-                    if name and not any(
-                        x in name.lower() for x in ["embed", "rerank", "bge", "minilm"]
-                    ):
+                    if name and not any(x in name.lower() for x in ["embed", "rerank", "bge", "minilm"]):
                         return name
                 # If all models were filtered or list is empty, take the first available if tags
                 if models and endpoint_path == "/api/tags":
@@ -660,9 +613,7 @@ class OllamaRuntime(LLMRuntime):
     def ping(self, index: int, explicit_model: Optional[str]):
         model = explicit_model or self.discover_generative_model()
         if not model:
-            print(
-                f"Error: Could not determine an available generative model on {self.url}."
-            )
+            print(f"Error: Could not determine an available generative model on {self.url}.")
             return
 
         print("==========================================")
@@ -684,9 +635,7 @@ class OllamaRuntime(LLMRuntime):
             print(f"Error: HTTP {status} - {data}")
         print()
 
-    def verify(
-        self, index: int, explicit_model: Optional[str], verify_tiers: List[int]
-    ) -> int:
+    def verify(self, index: int, explicit_model: Optional[str], verify_tiers: List[int]) -> int:
         print("==========================================")
         print(f" {index}. VERIFY [OLLAMA]: {self.url}")
         print("==========================================")
@@ -734,9 +683,7 @@ class OllamaRuntime(LLMRuntime):
 # =====================================================================
 
 
-def handle_llmfit(
-    llmfit_endpoints: List[Any], args: Any, show_json: bool, timeout: int
-):
+def handle_llmfit(llmfit_endpoints: List[Any], args: Any, show_json: bool, timeout: int):
     for idx, ep_item in enumerate(llmfit_endpoints, 1):
         if isinstance(ep_item, dict):
             base_url = ep_item.get("url", "").rstrip("/")
@@ -797,12 +744,7 @@ def handle_llmfit(
                 prov = m.get("provider", "N/A")
                 params = m.get("parameter_count") or m.get("params") or "N/A"
                 fit = m.get("fit_label") or m.get("fit_level") or m.get("fit") or "N/A"
-                mode = (
-                    m.get("run_mode_label")
-                    or m.get("run_mode")
-                    or m.get("mode")
-                    or "N/A"
-                )
+                mode = m.get("run_mode_label") or m.get("run_mode") or m.get("mode") or "N/A"
                 runtime_lbl = m.get("runtime_label") or m.get("runtime") or "N/A"
                 score = str(m.get("score", "N/A"))
                 tps = str(m.get("estimated_tps") or m.get("tps") or "N/A")
@@ -845,21 +787,15 @@ Examples of use:
         epilog=prog_usage,
     )
 
-    parser.add_argument(
-        "-v", "--version", action="version", version=f"%(prog)s {__version__}"
-    )
+    parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {__version__}")
     parser.add_argument(
         "-L",
         "--loglevel",
         choices=["DEBUG", "INFO", "WARN", "ERROR"],
         default=config.log_level,
     )
-    parser.add_argument(
-        "-j", "--json", action="store_true", help="Output raw JSON responses"
-    )
-    parser.add_argument(
-        "-e", "--endpoint", action="append", help="Specify custom endpoint URL(s)"
-    )
+    parser.add_argument("-j", "--json", action="store_true", help="Output raw JSON responses")
+    parser.add_argument("-e", "--endpoint", action="append", help="Specify custom endpoint URL(s)")
     parser.add_argument("--use-case", help="Filter recommendation use case")
     parser.add_argument("--fit-filter", help="Filter by fit level")
     parser.add_argument("--runtime", help="Filter by inference runtime")
@@ -871,9 +807,7 @@ Examples of use:
         default="display",
         help="Command: health, check, display, ls, list, ps, running, ping, verify, validate, pull, remove, recommend, llmfit",
     )
-    parser.add_argument(
-        "model_name", nargs="?", help="Target model name for verify/ping/pull/remove"
-    )
+    parser.add_argument("model_name", nargs="?", help="Target model name for verify/ping/pull/remove")
 
     args = parser.parse_args()
     setup_logging(args.loglevel)
@@ -881,23 +815,11 @@ Examples of use:
     # Instantiate runtime objects based on configuration
     runtimes: List[LLMRuntime] = []
     for ep in config.vllm_endpoints:
-        runtimes.append(
-            VLLMRuntime(
-                ep["name"], ep["url"], ep.get("api_key", ""), config.connect_timeout
-            )
-        )
+        runtimes.append(VLLMRuntime(ep["name"], ep["url"], ep.get("api_key", ""), config.connect_timeout))
     for ep in config.llama_endpoints:
-        runtimes.append(
-            LlamaCppRuntime(
-                ep["name"], ep["url"], ep.get("api_key", ""), config.connect_timeout
-            )
-        )
+        runtimes.append(LlamaCppRuntime(ep["name"], ep["url"], ep.get("api_key", ""), config.connect_timeout))
     for ep in config.ollama_endpoints:
-        runtimes.append(
-            OllamaRuntime(
-                ep["name"], ep["url"], ep.get("api_key", ""), config.connect_timeout
-            )
-        )
+        runtimes.append(OllamaRuntime(ep["name"], ep["url"], ep.get("api_key", ""), config.connect_timeout))
 
     cmd = args.command.lower()
 
@@ -941,10 +863,8 @@ Examples of use:
         urls = args.endpoint if args.endpoint else config.llmfit_endpoints
         handle_llmfit(urls, args, args.json, config.max_timeout)
     else:
-        log.error(f"Command '{cmd}' not recognized.")
-        print(
-            f"Command '{cmd}' not recognized. Use 'display', 'health', 'ps', 'ping', 'verify', or 'recommend'."
-        )
+        log.error("Command '%s' not recognized.", cmd)
+        print(f"Command '{cmd}' not recognized. Use 'display', 'health', 'ps', 'ping', 'verify', or 'recommend'.")
 
 
 if __name__ == "__main__":

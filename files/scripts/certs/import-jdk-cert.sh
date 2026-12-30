@@ -29,7 +29,7 @@ KEYTOOL=keytool
 # shellcheck disable=SC2034
 USER_KEYSTORE="${HOME}/.keystore"
 
-KEYSTORE_PASS=${3:-"changeit"}
+KEYSTORE_PASS="${3:-changeit}"
 
 #DATE=$(date +&%%m%d%H%M%S)
 # shellcheck disable=SC2034

@@ -605,9 +605,11 @@ if __name__ == "__main__":
     if rectype == RECORD_A:
         print(f"\t{address} | A | ttl={ttl} | {'.'.join([str(c) for c in data])}")
     elif rectype == RECORD_AAAA:
-        print(
-            f"\t{address} | AAAA | ttl={ttl} | {':'.join([format(int.from_bytes([c1, c2], byteorder='big', signed=False), 'x') for c1, c2 in zip(data[::2], data[1::2])])}"
+        ipv6_address = ":".join(
+            format(int.from_bytes(data[index : index + 2], byteorder='big', signed=False), 'x')
+            for index in range(0, len(data) - 1, 2)
         )
+        print(f"\t{address} | AAAA | ttl={ttl} | {ipv6_address}")
     elif rectype == RECORD_TXT:
         print(f"\t{address} | TXT | ttl={ttl} | `{data}`")
     else:

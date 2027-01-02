@@ -123,9 +123,9 @@ MAS_APPS=(
     "1230249825:VMware Remote Console"
 )
 
-setup_tau() {
+setup_uv_tools() {
     echo ""
-    echo "Installing/migrating tau CLI..."
+    echo "Installing/upgrading uv-managed CLI tools..."
     local uv_bin=""
     if command -v uv >/dev/null 2>&1; then
         uv_bin="$(command -v uv)"
@@ -149,6 +149,39 @@ setup_tau() {
 
     # Install or upgrade tau (replaces the old twotimespi.dev/install.sh | sh call)
     "$uv_bin" tool install --upgrade --force tau
+
+    # alai-sh provides the `alai` executable used by run-playbook.sh
+    "$uv_bin" tool install --upgrade --force alai-sh
+}
+
+setup_chrome_browser_policies() {
+    [[ "${ANSIBLEDEV_CHROME_BROWSER_POLICIES:-0}" == 1 ]] || return 0
+
+    local script_dir policy_script pattern
+    local args=(--no-restart)
+    local allowlist=()
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    policy_script="${script_dir}/fix-chrome-dns.sh"
+    if [[ ! -f "${policy_script}" ]]; then
+        echo "Chrome policy script not found: ${policy_script}" >&2
+        return 1
+    fi
+
+    if [[ -n "${ANSIBLEDEV_CHROME_URL_ALLOWLIST:-}" ]]; then
+        IFS=',' read -r -a allowlist <<< "${ANSIBLEDEV_CHROME_URL_ALLOWLIST}"
+        for pattern in "${allowlist[@]}"; do
+            pattern="${pattern#"${pattern%%[![:space:]]*}"}"
+            pattern="${pattern%"${pattern##*[![:space:]]}"}"
+            [[ -n "${pattern}" ]] && args+=(--allowlist "${pattern}")
+        done
+    fi
+
+    echo "Applying optional system-level Chrome browser policies..."
+    if [[ ${EUID} -eq 0 ]]; then
+        /bin/bash "${policy_script}" "${args[@]}"
+    else
+        sudo /bin/bash "${policy_script}" "${args[@]}"
+    fi
 }
 
 echo "Updating Homebrew metadata..."
@@ -217,7 +250,9 @@ else
     done
 fi
 
-setup_tau
+setup_chrome_browser_policies
+
+setup_uv_tools
 
 echo ""
 echo "Manual / non-cask items to review:"

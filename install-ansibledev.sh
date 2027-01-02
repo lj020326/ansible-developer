@@ -8,7 +8,7 @@ set -o pipefail
 
 CURRENT_STEP="initialization"
 
-VERSION="2026.12.23"
+VERSION="2026.12.31"
 
 # shellcheck disable=SC2034
 SCRIPT_DIR="$(dirname "$0")"
@@ -276,6 +276,74 @@ function confirm_action() {
     done
 }
 
+function load_ansibledev_config() {
+    local config_file="${ANSIBLEDEV_CONFIG_FILE:-${HOME}/.ansibledev.ini}"
+    local section=""
+    local configured_chrome_browser_policies=""
+    local configured_chrome_url_allowlist=""
+    local line key value normalized_value
+
+    if [[ -f "${config_file}" && -r "${config_file}" ]]; then
+        while IFS= read -r line || [[ -n "${line}" ]]; do
+            line="${line%$'\r'}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [[ -z "${line}" || "${line}" == \#* || "${line}" == \;* ]] && continue
+
+            if [[ "${line}" == \[*\] ]]; then
+                section="${line#\[}"
+                section="${section%\]}"
+                section="$(printf '%s' "${section}" | tr '[:upper:]' '[:lower:]')"
+                continue
+            fi
+            [[ "${line}" == *=* ]] || continue
+
+            key="${line%%=*}"
+            value="${line#*=}"
+            key="${key#"${key%%[![:space:]]*}"}"
+            key="${key%"${key##*[![:space:]]}"}"
+            value="${value#"${value%%[![:space:]]*}"}"
+            value="${value%"${value##*[![:space:]]}"}"
+            key="$(printf '%s' "${key}" | tr '[:upper:]' '[:lower:]')"
+            case "${value}" in
+                \"*\" | \'*\') value="${value:1:${#value}-2}" ;;
+            esac
+
+            case "${section}:${key}" in
+                features:chrome_browser_policies)
+                    normalized_value="$(printf '%s' "${value}" | tr '[:upper:]' '[:lower:]')"
+                    case "${normalized_value}" in
+                        1 | true | yes | on) configured_chrome_browser_policies=1 ;;
+                        0 | false | no | off) configured_chrome_browser_policies=0 ;;
+                        *) warn "Ignoring invalid chrome_browser_policies value in ${config_file}" ;;
+                    esac
+                    ;;
+                chrome:url_allowlist)
+                    configured_chrome_url_allowlist="${value}"
+                    ;;
+            esac
+        done < "${config_file}"
+        log_info "Read optional installer settings from ${config_file}"
+    elif [[ -e "${config_file}" ]]; then
+        warn "Cannot read installer configuration file: ${config_file}"
+    fi
+
+    if [[ -n "${ANSIBLEDEV_CHROME_BROWSER_POLICIES+x}" ]]; then
+        normalized_value="$(printf '%s' "${ANSIBLEDEV_CHROME_BROWSER_POLICIES}" | tr '[:upper:]' '[:lower:]')"
+        case "${normalized_value}" in
+            1 | true | yes | on) ANSIBLEDEV_CHROME_BROWSER_POLICIES=1 ;;
+            0 | false | no | off) ANSIBLEDEV_CHROME_BROWSER_POLICIES=0 ;;
+            *) warn "Invalid ANSIBLEDEV_CHROME_BROWSER_POLICIES value; disabling Chrome policy setup"; ANSIBLEDEV_CHROME_BROWSER_POLICIES=0 ;;
+        esac
+    else
+        ANSIBLEDEV_CHROME_BROWSER_POLICIES="${configured_chrome_browser_policies:-0}"
+    fi
+
+    if [[ -z "${ANSIBLEDEV_CHROME_URL_ALLOWLIST+x}" ]]; then
+        ANSIBLEDEV_CHROME_URL_ALLOWLIST="${configured_chrome_url_allowlist}"
+    fi
+}
+
 function resolve_brew_bin() {
     if [[ -x "/opt/homebrew/bin/brew" ]]; then
         printf '%s\n' "/opt/homebrew/bin/brew"
@@ -380,8 +448,29 @@ function sync_pyenv_global_alias() {
     log_info "Synced pyenv alias [${alias_name}] -> [${target_dir}]"
 }
 
+function sync_uv_python() {
+    command -v uv >/dev/null 2>&1 || return 0
+    execute uv python install "${REQUIRED_VENV_PYTHON_VERSION}" || warn "uv python install ${REQUIRED_VENV_PYTHON_VERSION} returned non-zero; continuing with pyenv build"
+}
+
+function setup_uv_project_env() {
+    command -v uv >/dev/null 2>&1 || return 0
+    local repo_venv="${INSTALL_REPOSITORY}/.venv"
+    if [[ -f "${INSTALL_REPOSITORY}/uv.lock" ]]; then
+        log_info "Syncing uv project environment from uv.lock..."
+        (cd "${INSTALL_REPOSITORY}" && execute uv sync --frozen --python "${REQUIRED_VENV_PYTHON_VERSION}")
+    elif [[ -f "${INSTALL_REPOSITORY}/pyproject.toml" ]]; then
+        log_info "Syncing uv project environment from pyproject.toml..."
+        (cd "${INSTALL_REPOSITORY}" && execute uv sync --python "${REQUIRED_VENV_PYTHON_VERSION}")
+    else
+        log_info "Creating uv project venv at ${repo_venv} and installing pinned libs..."
+        execute uv venv --seed --python "${REQUIRED_VENV_PYTHON_VERSION}" "${repo_venv}"
+        execute uv pip install --python "${repo_venv}/bin/python" --upgrade "${REQUIRED_PYTHON_LIBS[@]}"
+    fi
+}
+
 function setup_python_env() {
-    log_info "Setup pyenv and user python environment..."
+    log_info "Setup pyenv (legacy/global compatibility) and uv (project/tool) python environment..."
     (
         PYENV_INSTALL_CMD_ARRAY=("bash")
         [[ "${LOG_LEVEL:-}" -ge $LOG_DEBUG ]] && PYENV_INSTALL_CMD_ARRAY+=("-x")
@@ -402,7 +491,8 @@ function setup_python_env() {
         fi
         [[ -n "${PYENV_BIN}" && -x "${PYENV_BIN}" ]] || fail "pyenv not found"
 
-        export PATH="${PYENV_ROOT}/shims:$(dirname "${PYENV_BIN}"):${PATH}"
+        PATH="${PYENV_ROOT}/shims:$(dirname "${PYENV_BIN}"):${HOME}/.local/bin:${PATH}"
+        export PATH
         sync_pyenv_global_alias
 
         local PYTHON_VENV_BINDIR="${PYENV_ROOT}/versions/${REQUIRED_VENV_PYTHON_VERSION}/bin"
@@ -418,10 +508,10 @@ function setup_python_env() {
         execute "${PIP_BIN}" install --upgrade "${REQUIRED_PYTHON_LIBS[@]}"
 
         if [[ -n "${INSTALL_ON_MACOS:-}" ]] && command -v pipx >/dev/null 2>&1; then
-            log_info "set up global system python env"
+            log_info "set up global system python env (pipx compatibility)"
             local pyx_python="${PYENV_ROOT}/versions/${REQUIRED_VENV_PYTHON_VERSION}/bin/python"
             local main_pkg="${REQUIRED_PYTHON_LIBS[0]}"
-            if pipx list --short 2>/dev/null | awk '{print $1}' | grep -qx "${main_pkg}"; then
+            if pipx list --short 2>/dev/null | awk -v package="${main_pkg}" '$1 == package { found = 1 } END { exit !found }'; then
                 execute pipx reinstall --python "${pyx_python}" "${main_pkg}"
             else
                 execute pipx install --python "${pyx_python}" "${main_pkg}"
@@ -430,6 +520,20 @@ function setup_python_env() {
                 execute pipx inject --force "${main_pkg}" "${pkg}"
             done
         fi
+
+        sync_uv_python
+        setup_uv_project_env
+
+        if [[ "${USE_UV_TOOLS:-0}" -eq 1 ]] && command -v uv >/dev/null 2>&1; then
+            local main_pkg="${REQUIRED_PYTHON_LIBS[0]}"
+            local with_args=()
+            local pkg
+            for pkg in "${REQUIRED_PYTHON_LIBS[@]:1}"; do
+                with_args+=(--with "${pkg}")
+            done
+            execute uv tool install --force --python "${REQUIRED_VENV_PYTHON_VERSION}" "${main_pkg}" "${with_args[@]}"
+        fi
+
         eval "${ANSIBLE_BIN} --version"
     ) || exit 1
 }
@@ -441,10 +545,8 @@ function sync_macos_scripts() {
     [[ -d "${src_dir}" ]] || return 0
     execute "${MKDIR[@]}" "${dst_dir}"
     execute rsync -av --include='*.py' --include='*.sh' --exclude='*' "${src_dir}/" "${dst_dir}/"
-    local f
-    for f in "${dst_dir}/sync-macos-ca-bundle.py"; do
-        [[ -f "${f}" ]] && execute chmod 0755 "${f}"
-    done
+    local sync_script="${dst_dir}/sync-macos-ca-bundle.py"
+    [[ -f "${sync_script}" ]] && execute chmod 0755 "${sync_script}"
 }
 
 function sync_user_macos_ca_bundle() {
@@ -562,7 +664,11 @@ function setup_macos_apps() {
     CURRENT_STEP="setup_macos_apps: install-macos-apps.sh"
     local macos_apps_script="${INSTALL_REPOSITORY}/files/scripts/mac_os/install-macos-apps.sh"
     [[ -f "${macos_apps_script}" ]] || fail "macOS app installer not found: ${macos_apps_script}"
-    execute env "BREW=${brew_bin}" "${BREW_BASH}" "${macos_apps_script}"
+    execute env \
+        "BREW=${brew_bin}" \
+        "ANSIBLEDEV_CHROME_BROWSER_POLICIES=${ANSIBLEDEV_CHROME_BROWSER_POLICIES}" \
+        "ANSIBLEDEV_CHROME_URL_ALLOWLIST=${ANSIBLEDEV_CHROME_URL_ALLOWLIST}" \
+        "${BREW_BASH}" "${macos_apps_script}"
 
     repin_brew_formulae
 
@@ -607,6 +713,7 @@ function main() {
         esac
     done
 
+    load_ansibledev_config
     INSTALL_GIT_REMOTE="${GIT_REMOTE_URL:-$INSTALL_GIT_REMOTE_DEFAULT}"
     check_required_commands python3 rsync
 
@@ -654,4 +761,6 @@ function main() {
     log_info "Installation successful!"
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

@@ -17,22 +17,17 @@ export DEVENV_INSTALL_REMOTE_SCRIPT="https://raw.githubusercontent.com/lj020326/
 export CYBERARK_ACCOUNT_USERNAME="e-lee"
 export LANG='en_US.utf-8'
 
-## python
-export PYTHON2_HOME=/usr/bin
-export PYTHON2_BIN_DIR=$PYTHON2_HOME
-export PYTHON3_HOME=/usr/bin
-export PYTHON3_BIN_DIR=$PYTHON3_HOME
-
+## python (coexistence: pyenv retained for legacy/global shims; uv for project venvs/tools)
 export PYTHON_VERSION="3"
 export TEST_PYTHON_VERSION="3.10"
 export PYTHONWARNINGS="ignore:DSA is deprecated:UserWarning"
+export UV_PYTHON_PREFERENCE="${UV_PYTHON_PREFERENCE:-managed}"
 
 ## go
 export GOPROXY=https://proxy.golang.org,direct
 export DOCKER_REGISTRY_INTERNAL="media.${NETWORK_INTERNAL_DOMAIN}:5000"
 export MOLECULE_IMAGE_REGISTRY="media.${NETWORK_INTERNAL_DOMAIN}:5000"
 export EDITOR=emacs
-
 export DOCKER_BUILDKIT=0
 
 PLATFORM_OS=$(uname -s | tr '[:upper:]' '[:lower:]')
@@ -57,14 +52,6 @@ if [[ "${PLATFORM}" =~ ^(MSYS|MINGW64|MINGW32)$ ]]; then
     export CXX=${CMAKE_CXX_COMPILER}
     export VSCOMMONTOOLS_MSYS=$(echo "/$VSCOMMONTOOLS" | sed -e 's/\\/\//g' -e 's/://')
     export WINDOWS_APPS_BINDIR=${HOME}/AppData/Local/Microsoft/WindowsApps
-    export PYTHON2_HOME_WIN=/c/apps/winpython2.07
-    export PYTHON2_BIN_DIR_WIN=${PYTHON2_HOME_WIN}/python-2.7.13.amd64
-    export PYTHON2_SCRIPTDIR_WIN=${PYTHON2_HOME_WIN}/Scripts
-    export PYTHON2_USER_SCRIPTDIR_WIN=${HOME}/AppData/Roaming/Python/Python27/Scripts
-    export PYTHON3_HOME_WIN=/c/apps/winpython3.10.2
-    export PYTHON3_BIN_DIR_WIN=${PYTHON3_HOME_WIN}/python-3.10.2.amd64
-    export PYTHON3_SCRIPTDIR_WIN=${PYTHON3_HOME_WIN}/Scripts
-    export PYTHON3_USER_SCRIPTDIR_WIN=${HOME}/AppData/Roaming/Python/Python310/Scripts
     export MINGW_HOME=/mingw64
     export GOROOT=/mingw64/lib/go
     export GOPATH=/mingw64
@@ -154,8 +141,6 @@ elif [[ "${PLATFORM}" == *"DARWIN"* ]]; then
         source "${HOME}/.bash_path"
     fi
 
-    export PYTHON3_HOME="${HOMEBREW_PREFIX}/bin"
-
     if [ -z "${BASH_COMPLETION_LOADED:-}" ]; then
         export BASH_COMPLETION_LOADED=1
         if ! shopt -oq posix; then
@@ -230,6 +215,7 @@ fi
 [[ -s "$HOME/.rvm/scripts/rvm" ]] && source "$HOME/.rvm/scripts/rvm"
 [[ -d "${HOME}/.local/bin" ]] && export PATH="${HOME}/.local/bin:${PATH}"
 
+# Retain pyenv during migration window; uv tools live in ~/.local/bin
 unset PYENV_BIN_DIR
 if [ -d "${HOME}/.pyenv/bin" ]; then
     export PYENV_ROOT="${HOME}/.pyenv"
@@ -246,7 +232,7 @@ fi
 if command -v pyenv 1>/dev/null 2>&1; then
     export PYENV_ROOT="$HOME/.pyenv"
     eval "$(pyenv init - --no-rehash)"
-    if [ -t 1 ]; then
+    if [ -t 1 ] && [[ "${PYENV_AUTO_REHASH:-0}" -eq 1 ]]; then
         (
             SHIM_LOCK="${PYENV_ROOT}/shims/.pyenv-shim"
             # Remove stale lockfile if older than 2 minutes
@@ -269,6 +255,9 @@ if [[ -z "${SSL_CERT_FILE:-}" ]]; then
             export REQUESTS_CA_BUNDLE="${CERT_PATH}"
         fi
     fi
+fi
+if [[ -n "${SSL_CERT_FILE:-}" && -z "${UV_NATIVE_TLS:-}" ]]; then
+    export UV_NATIVE_TLS=0
 fi
 
 [[ -d "${HOME}/bin" ]] && export PATH="${HOME}/bin:${PATH}"

@@ -7,6 +7,7 @@ ci:
 #    - local-ansible-lint
 
 repos:
+  # Standard Pre-Commit Hooks (Formatting & Safety Checks)
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
@@ -14,11 +15,16 @@ repos:
         exclude: \.(ldif|schema)(\.j2)?$
       - id: end-of-file-fixer
         exclude: \.(ldif|schema)(\.j2)?$
+      - id: check-yaml
+        args: [--allow-multiple-documents]
       - id: check-json
         files: ^(files|tests)/
         exclude: files/env/dev/vscode
       - id: check-added-large-files
       - id: check-merge-conflict
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+        exclude: (^|/)archive/
       - id: detect-private-key
         files: ^(files|tests)/
         exclude: |
@@ -33,6 +39,51 @@ repos:
       - id: mixed-line-ending
         files: ^(files|tests)/
         exclude: \.(ldif|schema)(\.j2)?$
+
+  # YAML Formatting and Syntax Verification
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        entry: |
+          python3 -c "import locale;
+          locale.setlocale = lambda *args: 'C.UTF-8';
+          import yamllint.cli;
+          yamllint.cli.run()"
+        name: lint yaml files (yamllint)
+        args: [-c, .yamllint]
+        types: [yaml]
+        language: python
+        language_version: python3
+        additional_dependencies: []
+
+  - repo: local
+    hooks:
+      - id: shellcheck-autofix
+        name: auto-fix shellcheck issues
+        entry: bash -c 'for f in "$@"; do diff=$(shellcheck -f diff "$f" 2>/dev/null); if [ -n "$diff" ]; then echo "$diff" | patch -p1 -s; fi; done' --
+        language: system
+        types: [shell]
+        stages: [pre-commit]
+
+  # Shell Script Linting (Native binaries via PyPI, no Docker required)
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        name: check shell scripts (shellcheck)
+        args: [-x, --severity=warning]
+#        files: ^(files|tests)/
+#        files: ^files/scripts/(ansible|python)/
+#        files: ^files/scripts/
+        types: [shell]
+        stages: [pre-commit, pre-push]
+#        exclude: "**/archive/"
+        exclude: |
+          (?x)(
+            (.*/)?archive/|
+            ^files/private/
+          )
 
   - repo: local
     hooks:
@@ -49,7 +100,7 @@ repos:
           '
         language: system
         pass_filenames: false
-        stages: [pre-commit]
+        stages: [pre-push]
       - id: pytest
         name: run pytest
         entry: python -m pytest -v
@@ -60,39 +111,9 @@ repos:
           - ruamel.yaml
           - ansible-core
           - six
+        files: \.py$
         pass_filenames: false
-        always_run: true
         stages: [pre-commit]
-#      - id: shellcheck
-#        name: check shell scripts (shellcheck)
-#        entry: shellcheck -x --severity=warning
-#        language: system
-#        files: ^files/scripts/
-#        types: [shell]
-#        exclude: |
-#          (?x)(
-#            (.*/)?archive/|
-#            ^files/private/|
-#            ^files/scripts/apache-utils/docker/
-#          )
-
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.12.0.1
-    hooks:
-      - id: shellcheck
-        name: check shell scripts (shellcheck)
-        args: [-x, --severity=warning]
-#        files: ^(files|tests)/
-#        files: ^files/scripts/(ansible|python)/
-        files: ^files/scripts/
-        types: [shell]
-#        exclude: "**/archive/"
-        exclude: |
-          (?x)(
-            (.*/)?archive/|
-            ^files/private/|
-            ^files/scripts/apache-utils/docker/
-          )
 
   # Ruff = modern, extremely fast replacement for flake8 + isort + black + many pylint rules
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -100,12 +121,13 @@ repos:
     hooks:
       - id: ruff-check
         args: [--fix]
+        always_run: true
       - id: ruff-format
+        always_run: true
         exclude: |
           (?x)(
             (.*/)?archive/|
-            ^files/private/|
-            ^docs/ssh/sshd-notes\.md$
+            ^files/private/
           )
 
   # Pylint for deeper static analysis (complements Ruff)
@@ -118,8 +140,16 @@ repos:
           - --output-format=colorized
         # only run on the same paths ansible-test would
         # files: ^(files/scripts)/
+        # files: \.py$
+        types: [python]
         exclude: |
           (?x)(
             (.*/)?archive/|
             ^files/private/
           )
+
+  # Secret & Credentials Prevention Check
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.18.2
+    hooks:
+      - id: gitleaks

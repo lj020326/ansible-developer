@@ -36,9 +36,10 @@ def test_hostvars(request, tmpdir, ansible_adhoc):
     ini_inventory_filename = os.path.join(request.fspath.dirname, 'inventory.ini')
     yaml_inventory_filename = str(tmpdir.join('inventory.yaml'))
 
-    with open(ini_inventory_filename, 'r') as ini_inventory_file, open(
-        yaml_inventory_filename, 'w'
-    ) as yaml_inventory_file:
+    with (
+        open(ini_inventory_filename, 'r') as ini_inventory_file,
+        open(yaml_inventory_filename, 'w') as yaml_inventory_file,
+    ):
         process = subprocess.Popen(
             os.path.join(request.fspath.dirname, "../ini2yaml"), stdin=ini_inventory_file, stdout=yaml_inventory_file
         )

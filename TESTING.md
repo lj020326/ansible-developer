@@ -16,7 +16,11 @@ This repository employs a multi-layered testing strategy, ranging from static an
 Run all repository pytest unit tests from the repository root:
 
 ```bash
-python3 -m pytest -v
+# Run all tests
+python -m pytest -v
+# Run unit tests
+pytest -v files/scripts/ansible/tests/unit/
+pytest files/scripts/python/tests/unit/
 ```
 
 This includes `tests/unit/`, `files/scripts/ansible-ini2yaml/tests/`, `files/scripts/ansible/tests/unit/`, and `files/scripts/python/tests/unit/`. To run a specific suite:

@@ -528,6 +528,31 @@ function build_rsync_exclude_file() {
     printf '%s\n' "${IGNORE_ARRAY[@]}" >>"${RSYNC_EXCLUDE_FILE}"
 }
 
+function run_ruff_format() {
+    if ! command -v pre-commit >/dev/null 2>&1; then
+        abort "pre-commit is required to format the public branch before syncing."
+    fi
+
+    log_info "Running Ruff format across all files before creating the public commit..."
+    if (cd "${REPO_DIR}" && pre-commit run ruff-format --all-files); then
+        return 0
+    fi
+
+    log_warn "Ruff updated these files:"
+    local formatted_files
+    formatted_files=$(git -C "${REPO_DIR}" diff --name-only)
+    if [[ -n "${formatted_files}" ]]; then
+        printf '%s\n' "${formatted_files}"
+    fi
+
+    log_info "Running Ruff format again to verify the result..."
+    if (cd "${REPO_DIR}" && pre-commit run ruff-format --all-files); then
+        log_success "Ruff formatting is clean."
+    else
+        abort "Ruff formatting still fails after the formatting pass; refusing to sync."
+    fi
+}
+
 resolve_public_submodule_sha() {
     local sub_url="$1"
     local sub_branch="${2:-}"
@@ -693,6 +718,8 @@ function sync_public_branch() {
     # ────────────────────────────────────────────────────────────────
     # Check if there are actually any changes after rsync + updates
     # ────────────────────────────────────────────────────────────────
+    git -C "${REPO_DIR}" add -A >/dev/null 2>&1 || true
+    run_ruff_format
     git -C "${REPO_DIR}" add -A >/dev/null 2>&1 || true
 
     if git -C "${REPO_DIR}" diff --cached --quiet; then

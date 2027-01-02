@@ -87,7 +87,7 @@ class VDCApiCall(object):
         """
         args['apiKey'] = self.apiKey
 
-        request = zip(args.keys(), args.values())
+        request = list(args.items())
         request.sort(key=lambda x: x[0].lower())
         request_data = "&".join(["=".join([r[0], urllib.quote_plus(str(r[1]))]) for r in request])
         hashStr = "&".join(

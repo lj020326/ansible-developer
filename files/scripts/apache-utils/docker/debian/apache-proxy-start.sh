@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 
 echo "Set virtualhost configs"
-rm -f "${HTTPD_MAIN_CONF_D_PATH}"/*
+rm -f "${HTTPD_MAIN_CONF_D_PATH:?}"/*
 cp /opt/proxy-conf/sites/*.conf "${HTTPD_MAIN_CONF_D_PATH}"
 
 echo "Enable site(s)"
-rm -f "${HTTPD_MAIN_ENABLED_D_PATH}"/*
+rm -f "${HTTPD_MAIN_ENABLED_D_PATH:?}"/*
 a2ensite "${HTTPD_MAIN_CONF_D_PATH}"/*.conf
 
 echo "Remove pre-existing PID files"

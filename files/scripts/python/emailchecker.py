@@ -11,6 +11,7 @@ MAILSERVER = "your.mailserver.com"
 PORT = 25
 DEBUG_MODE = False
 RFC_LINK = r"https://goo.gl/9hYJQg"
+logger = logging.getLogger(__name__)
 
 if __name__ == "__main__":
     PARSER = argparse.ArgumentParser(
@@ -30,14 +31,14 @@ if __name__ == "__main__":
         level=logging.DEBUG if DEBUG_MODE else logging.ERROR,
         format="[%(asctime)s][%(levelname)s]: %(message)s",
     )
-    logging.info("Email checker script started")
+    logger.info("Email checker script started")
 
     try:
         with SMTP(host=USERSARGS.mailserver, port=USERSARGS.port) as smtp:
-            logging.info("Connecting to %s:%s", USERSARGS.mailserver, USERSARGS.port)
+            logger.info("Connecting to %s:%s", USERSARGS.mailserver, USERSARGS.port)
             result = smtp.verify(USERSARGS.emailaddress)
             print("SMTP CODE: {} \nMESSAGE: {}".format(*result))
-            logging.info("RFC1893, SMTP CODES: %s", RFC_LINK)
-            logging.info("Connection closed ")
+            logger.info("RFC1893, SMTP CODES: %s", RFC_LINK)
+            logger.info("Connection closed ")
     except Exception:
-        logging.error("Failed to connect to %s:%s", USERSARGS.mailserver, USERSARGS.port)
+        logger.error("Failed to connect to %s:%s", USERSARGS.mailserver, USERSARGS.port)

@@ -12,6 +12,8 @@ import os.path
 import re
 import sys
 
+logger = logging.getLogger(__name__)
+
 
 def ProcessMultipleFiles(inputfiles):
     """Process an expression with /* with all the files included on that directory"""
@@ -53,7 +55,7 @@ def ProcessInput(inputfile):
             searchroot = re.search(r"serverroot\s+(\S+)", stripline, re.I)
             if searchroot:
                 serverroot = searchroot.group(1).strip('"')
-                logging.info('serverroot: %s', serverroot)
+                logger.info('serverroot: %s', serverroot)
             if stripline.lower().startswith("include"):
                 match = stripline.split()
                 if len(match) == 2:
@@ -92,6 +94,6 @@ if __name__ == "__main__":
         serverroot = os.path.dirname(USERSARGS.apacheconf)
         content = ProcessInput(USERSARGS.apacheconf)
     except Exception:
-        logging.exception('Failed to process %s', USERSARGS.apacheconf)
+        logger.exception('Failed to process %s', USERSARGS.apacheconf)
         sys.exit(1)
     print(content)

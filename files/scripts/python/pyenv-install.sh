@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 
 # shellcheck disable=SC2034
-VERSION="2026.12.18"
+VERSION="2026.12.31-uv-coexist"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLATFORM_OS=$(uname -s | tr '[:upper:]' '[:lower:]')
 
-# Python 3
 PYTHON_VERSION_DEFAULT="3.13.18"
+INSTALL_UV="${INSTALL_UV:-1}"
 
 PYTHON3_RH_LIBS="readline-devel bzip2-devel libffi-devel ncurses-devel sqlite-devel openssl-devel"
 PYTHON3_DEB_LIBS="libreadline-dev libbz2-dev libffi-dev libncurses-dev libsqlite3-dev liblzma-dev libssl-dev"
@@ -15,6 +15,7 @@ PYTHON3_DEB_LIBS="libreadline-dev libbz2-dev libffi-dev libncurses-dev libsqlite
 PYTHON_VERSION="${1:-${PYTHON_VERSION_DEFAULT}}"
 
 PYENV_INSTALL_URL="https://github.com/pyenv/pyenv-installer/raw/master/bin/pyenv-installer"
+UV_INSTALL_URL="https://astral.sh/uv/install.sh"
 
 #### LOGGING RELATED
 LOG_ERROR=0
@@ -59,35 +60,11 @@ reverse_array LOGLEVEL_TO_STR LOGLEVELSTR_TO_LEVEL
 
 LOG_LEVEL=${LOG_INFO}
 
-function log_error() {
-    if [ "$LOG_LEVEL" -ge "$LOG_ERROR" ]; then
-        logMessage "${LOG_ERROR}" "${1}"
-    fi
-}
-
-function log_warn() {
-    if [ "$LOG_LEVEL" -ge "$LOG_WARN" ]; then
-        logMessage "${LOG_WARN}" "${1}"
-    fi
-}
-
-function log_info() {
-    if [ "$LOG_LEVEL" -ge "$LOG_INFO" ]; then
-        logMessage "${LOG_INFO}" "${1}"
-    fi
-}
-
-function log_trace() {
-    if [ "$LOG_LEVEL" -ge "$LOG_TRACE" ]; then
-        logMessage "${LOG_TRACE}" "${1}"
-    fi
-}
-
-function log_debug() {
-    if [ "$LOG_LEVEL" -ge "$LOG_DEBUG" ]; then
-        logMessage "${LOG_DEBUG}" "${1}"
-    fi
-}
+function log_error() { [ "$LOG_LEVEL" -ge "$LOG_ERROR" ] && logMessage "${LOG_ERROR}" "${1}"; }
+function log_warn()  { [ "$LOG_LEVEL" -ge "$LOG_WARN" ]  && logMessage "${LOG_WARN}" "${1}"; }
+function log_info()  { [ "$LOG_LEVEL" -ge "$LOG_INFO" ]  && logMessage "${LOG_INFO}" "${1}"; }
+function log_trace() { [ "$LOG_LEVEL" -ge "$LOG_TRACE" ] && logMessage "${LOG_TRACE}" "${1}"; }
+function log_debug() { [ "$LOG_LEVEL" -ge "$LOG_DEBUG" ] && logMessage "${LOG_DEBUG}" "${1}"; }
 
 function shell_join() {
     local arg
@@ -99,59 +76,30 @@ function shell_join() {
     done
 }
 
-function chomp() {
-    printf "%s" "${1/"$'\n'"/}"
-}
-
-function ohai() {
-    printf "${tty_blue}==>${tty_bold} %s${tty_reset}\n" "$(shell_join "$@")"
-}
-
-function abort() {
-    log_error "$@"
-    exit 1
-}
-
-function warn() {
-    log_warn "$@"
-}
-
-function error() {
-    log_error "$@"
-}
-
-function fail() {
-    error "$@"
-    exit 1
-}
+function chomp() { printf "%s" "${1/"$'\n'"/}"; }
+function ohai()  { printf "${tty_blue}==>${tty_bold} %s${tty_reset}\n" "$(shell_join "$@")"; }
+function abort() { log_error "$@"; exit 1; }
+function warn()  { log_warn "$@"; }
+function error() { log_error "$@"; }
+function fail()  { error "$@"; exit 1; }
 
 function logMessage() {
     local LOG_MESSAGE_LEVEL="${1}"
     local LOG_MESSAGE="${2}"
     local CALLING_FUNCTION_ARRAY_LENGTH=${#FUNCNAME[@]}
     local CALLING_FUNCTION_ARRAY=("${FUNCNAME[@]:2:$((CALLING_FUNCTION_ARRAY_LENGTH - 3))}")
-
     local CALL_ARRAY_LENGTH=${#CALLING_FUNCTION_ARRAY[@]}
     local REVERSED_CALL_ARRAY=()
     for ((i = CALL_ARRAY_LENGTH - 1; i >= 0; i--)); do
         REVERSED_CALL_ARRAY+=("${CALLING_FUNCTION_ARRAY[i]}")
     done
-
     local SEPARATOR=":"
     local CALLING_FUNCTION_STR
     CALLING_FUNCTION_STR=$(printf "${SEPARATOR}%s" "${REVERSED_CALL_ARRAY[@]}")
     CALLING_FUNCTION_STR=${CALLING_FUNCTION_STR:${#SEPARATOR}}
-
-    if [ "${LOGLEVEL_TO_STR[${LOG_MESSAGE_LEVEL}]+abc}" ]; then
-        LOG_LEVEL_STR="${LOGLEVEL_TO_STR[${LOG_MESSAGE_LEVEL}]}"
-    else
-        abort "Unknown log level of [${LOG_MESSAGE_LEVEL}]"
-    fi
-
-    local LOG_LEVEL_PADDING_LENGTH=5
+    local LOG_LEVEL_STR="${LOGLEVEL_TO_STR[${LOG_MESSAGE_LEVEL}]}"
     local PADDED_LOG_LEVEL
-    PADDED_LOG_LEVEL=$(printf "%-${LOG_LEVEL_PADDING_LENGTH}s" "${LOG_LEVEL_STR}")
-
+    PADDED_LOG_LEVEL=$(printf "%-5s" "${LOG_LEVEL_STR}")
     local LOG_PREFIX="${CALLING_FUNCTION_STR}():"
     if [ "${LOG_MESSAGE_LEVEL}" -eq $LOG_INFO ]; then
         printf "${tty_blue}[${PADDED_LOG_LEVEL}]: ==> ${LOG_PREFIX}${tty_reset} %s\n" "${LOG_MESSAGE}" >&2
@@ -183,14 +131,11 @@ function execute() {
 
 function execute_eval_command() {
     local RUN_COMMAND=${*}
-
     log_info "${RUN_COMMAND}"
     COMMAND_RESULT=$(eval "${RUN_COMMAND}")
     local RETURN_STATUS=$?
-
     if [[ $RETURN_STATUS -eq 0 ]]; then
         log_debug $'\n'"${COMMAND_RESULT}"
-        log_debug "SUCCESS!"
     else
         log_error "ERROR (${RETURN_STATUS})"
         abort "$(printf "Failed during: %s" "${RUN_COMMAND}")"
@@ -210,7 +155,6 @@ function check_tmp_noexec() {
         log_warn "/tmp appears to be mounted with noexec. Falling back to /var/tmp for build."
         is_noexec=1
     fi
-
     rm -f "$test_file"
     return $is_noexec
 }
@@ -230,12 +174,10 @@ function resolve_brew_bin() {
 function resolve_pyenv_bin() {
     local pyenv_root="${PYENV_ROOT:-${HOME}/.pyenv}"
     local brew_bin=""
-
     if [[ -n "${PYENV_BIN:-}" && -x "${PYENV_BIN}" ]]; then
         printf '%s\n' "${PYENV_BIN}"
         return 0
     fi
-
     if brew_bin="$(resolve_brew_bin 2>/dev/null)"; then
         local brew_prefix
         brew_prefix="$("${brew_bin}" --prefix)"
@@ -244,18 +186,38 @@ function resolve_pyenv_bin() {
             return 0
         fi
     fi
-
     if [[ -x "${pyenv_root}/bin/pyenv" ]]; then
         printf '%s\n' "${pyenv_root}/bin/pyenv"
         return 0
     fi
-
     command -v pyenv 2>/dev/null || return 1
+}
+
+function ensure_uv() {
+    [[ "${INSTALL_UV}" -eq 1 ]] || return 0
+    if command -v uv >/dev/null 2>&1; then
+        log_info "uv already installed: $(command -v uv)"
+        return 0
+    fi
+    if [[ -x "${HOME}/.local/bin/uv" ]]; then
+        export PATH="${HOME}/.local/bin:${PATH}"
+        log_info "uv found at ${HOME}/.local/bin/uv"
+        return 0
+    fi
+    if [[ -n "${INSTALL_ON_MACOS:-}" ]]; then
+        local brew_bin
+        if brew_bin="$(resolve_brew_bin 2>/dev/null)"; then
+            log_info "installing uv via Homebrew"
+            "${brew_bin}" install uv && return 0
+        fi
+    fi
+    log_info "installing uv via ${UV_INSTALL_URL}"
+    curl -LsSf "${UV_INSTALL_URL}" | sh
+    export PATH="${HOME}/.local/bin:${PATH}"
 }
 
 function setup_pyenv_macos() {
     xcode-select --install 2>/dev/null || true
-
     local brew_bin
     brew_bin="$(resolve_brew_bin)" || abort "Homebrew not found"
     local brew_prefix
@@ -268,24 +230,19 @@ function setup_pyenv_macos() {
     export PYENV_ROOT="${HOME}/.pyenv"
     PYENV_BIN_DIR="${brew_prefix}/bin"
     PYENV_BIN="${PYENV_BIN_DIR}/pyenv"
-
     if [[ ! -x "${PYENV_BIN}" ]]; then
         PYENV_BIN="$(resolve_pyenv_bin || true)"
         PYENV_BIN_DIR="$(dirname "${PYENV_BIN}")"
     fi
-
     export PATH="${PYENV_BIN_DIR}:${PATH}"
 }
 
 function setup_pyenv_linux() {
     log_info "installing pyenv"
-
     if [[ -n "$(command -v dnf)" ]]; then
-        sudo dnf install -y "${PYTHON3_RH_LIBS}" &&
-            sudo yum group install "Development Tools"
+        sudo dnf install -y "${PYTHON3_RH_LIBS}" && sudo yum group install "Development Tools"
     elif [[ -n "$(command -v yum)" ]]; then
-        sudo yum install -y "${PYTHON3_RH_LIBS}" &&
-            sudo yum group install "Development Tools"
+        sudo yum install -y "${PYTHON3_RH_LIBS}" && sudo yum group install "Development Tools"
     elif [[ -n "$(command -v apt-get)" ]]; then
         sudo apt-get install -y "${PYTHON3_DEB_LIBS}"
     fi
@@ -303,14 +260,8 @@ function setup_pyenv_linux() {
     eval "${PYENV_BIN} init - bash"
     eval "${PYENV_BIN} virtualenv-init -"
     mkdir -p "${PYENV_ROOT}/cache"
-
-    if [[ -z "$(command -v "${PYENV_BIN}")" ]]; then
-        abort "PYENV_BIN => ${PYENV_BIN} not found"
-    fi
-    if ! command -v pyenv &>/dev/null; then
-        fail "pyenv not found"
-    fi
-    log_info "pyenv setup correctly"
+    command -v pyenv &>/dev/null || fail "pyenv not found"
+    log_debug "pyenv setup correctly"
 }
 
 function setup_pyenv_msys2() {
@@ -318,29 +269,20 @@ function setup_pyenv_msys2() {
     #  powershell -File files\\scripts\\python\\pyenv-install.ps1
     PYENV_INSTALL_SCRIPT="${SCRIPT_DIR}/pyenv-install.ps1"
     eval "powershell.exe -noprofile -executionpolicy bypass -file ${PYENV_INSTALL_SCRIPT}"
-
     PYENV_ROOT="${HOME}/.pyenv/pyenv-win"
     PYENV_BIN_DIR="${PYENV_ROOT}/bin"
-
     export PATH="${PYENV_BIN_DIR}:${PATH}"
 }
 
 function install_python_version() {
     log_info "installing python version ${PYTHON_VERSION}"
-
     PYENV_BIN="$(resolve_pyenv_bin || true)"
-    log_info "PYENV_BIN=${PYENV_BIN:-<empty>}"
-    if [[ -z "${PYENV_BIN}" ]] || [[ ! -x "${PYENV_BIN}" ]]; then
-        abort "PYENV_BIN => ${PYENV_BIN:-<empty>} not found"
-    fi
-    log_info "pyenv setup correctly"
+    [[ -n "${PYENV_BIN}" && -x "${PYENV_BIN}" ]] || abort "PYENV_BIN not found"
 
     PYENV_VERSION_EXISTS="$("${PYENV_BIN}" versions --bare | grep -cx "${PYTHON_VERSION}" || true)"
-    log_info "PYENV_VERSION_EXISTS=${PYENV_VERSION_EXISTS}"
-
     if [ "${PYENV_VERSION_EXISTS}" -ne 0 ]; then
-        log_info "python version ${PYTHON_VERSION} already exists"
-        exit 0
+        log_info "python version ${PYTHON_VERSION} already exists in pyenv"
+        return 0
     fi
 
     local INSTALL_PYTHON_CMD_ARRAY=()
@@ -372,7 +314,6 @@ function install_python_version() {
         local readline_prefix openssl_prefix
         readline_prefix="$("${brew_bin}" --prefix readline)"
         openssl_prefix="$("${brew_bin}" --prefix openssl@3 2>/dev/null || "${brew_bin}" --prefix openssl)"
-
         INSTALL_PYTHON_CMD_ARRAY+=("env PATH=\"${build_path}\"")
         INSTALL_PYTHON_CMD_ARRAY+=("CFLAGS=\"-O2 -I${readline_prefix}/include -I${openssl_prefix}/include -I$(xcrun --show-sdk-path)/usr/include\"")
         INSTALL_PYTHON_CMD_ARRAY+=("LDFLAGS=\"-L${readline_prefix}/lib -L${openssl_prefix}/lib\"")
@@ -384,46 +325,35 @@ function install_python_version() {
     execute_eval_command "${INSTALL_PYTHON_CMD_ARRAY[*]}"
 
     mkdir -p "$HOME/.config/pip"
-    [ -f "$HOME/.config/pip/pip.conf" ] && mv "$HOME/.config/pip/pip.conf" "$HOME/.config/pip/pip.conf.bak"
-
-    log_info "Ensure pip.conf setup correctly"
-    cat <<EOF >>"${HOME}/.config/pip/pip.conf"
-# pip.ini (Windows)
-# pip.conf (Unix, macOS)
-
+    if [[ ! -f "$HOME/.config/pip/pip.conf" ]]; then
+        log_debug "Ensure pip.conf setup correctly"
+        cat <<EOF >"${HOME}/.config/pip/pip.conf"
 [global]
 trusted-host = pypi.org
                files.pythonhosted.org
 EOF
+    fi
 }
 
 function main() {
     case "${PLATFORM_OS}" in
-    linux*)
-        INSTALL_ON_LINUX=1
-        ;;
-    darwin*)
-        INSTALL_ON_MACOS=1
-        ;;
-    cygwin* | mingw64* | mingw32* | msys*)
-        INSTALL_ON_MSYS=1
-        ;;
-    *)
-        abort "Install script is only supported on macOS, Linux and msys2."
-        ;;
+    linux*) INSTALL_ON_LINUX=1 ;;
+    darwin*) INSTALL_ON_MACOS=1 ;;
+    cygwin* | mingw64* | mingw32* | msys*) INSTALL_ON_MSYS=1 ;;
+    *) abort "Install script is only supported on macOS, Linux and msys2." ;;
     esac
+
+    ensure_uv
 
     if [[ -n "${INSTALL_ON_LINUX:-}" ]]; then
         setup_pyenv_linux
-        log_info "update pyenv to get most recent python dist info"
+        log_debug "update pyenv to get most recent python dist info"
         pyenv update
-    fi
-    if [[ -n "${INSTALL_ON_MACOS:-}" ]]; then
+    elif [[ -n "${INSTALL_ON_MACOS:-}" ]]; then
         setup_pyenv_macos
-    fi
-    if [[ -n "${INSTALL_ON_MSYS:-}" ]]; then
+    elif [[ -n "${INSTALL_ON_MSYS:-}" ]]; then
         setup_pyenv_msys2
-        log_info "update pyenv to get most recent python dist info"
+        log_debug "update pyenv to get most recent python dist info"
         pyenv update
     fi
 

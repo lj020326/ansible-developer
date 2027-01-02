@@ -85,7 +85,8 @@ class TestCharacterAndStringScrambling:
         scrambled = vs.scramble_string(original)
         assert len(scrambled) == len(original)
         assert scrambled != original
-        for orig_c, new_c in zip(original, scrambled):
+        for index, orig_c in enumerate(original):
+            new_c = scrambled[index]
             if orig_c.islower():
                 assert new_c.islower()
             elif orig_c.isupper():
@@ -297,7 +298,8 @@ cyberark_test_safe_password: !vault |
         assert new_top != orig_top
 
         # Verify character categories (digits stay digits, lowercase hex stays lowercase)
-        for orig_c, new_c in zip(orig_top, new_top):
+        for index, orig_c in enumerate(orig_top):
+            new_c = new_top[index]
             if orig_c.isdigit():
                 assert new_c.isdigit()
             elif orig_c.islower():

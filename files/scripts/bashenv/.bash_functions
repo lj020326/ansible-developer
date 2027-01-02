@@ -1206,66 +1206,6 @@ check_nvidia_version() {
     fi
 }
 
-##
-##
-unalias setenv_python 1>/dev/null 2>&1 || true
-unset -f setenv_python || true
-function setenv_python() {
-    python_version=${1:-"3WIN"}
-    add2path=${2:-0}
-
-    local logPrefix="setenv_python"
-    #	echo "python_version=[${python_version}]"
-
-    case "${python_version}" in
-    3WIN)
-        PYTHON_HOME=$PYTHON3_HOME_WIN
-        PYTHON_BIN_DIR=$PYTHON3_BIN_DIR_WIN
-        PYTHONDIR=$PYTHON3_BIN_DIR_WIN
-        VENV_BINDIR="Scripts"
-        PYTHON_SCRIPTDIR=$PYTHON_BIN_DIR/${VENV_BINDIR}
-        export PATH=$PYTHON_HOME/scripts:$PATH
-        export PATH=$PYTHON_SCRIPTDIR:$PATH
-        export PATH=$PYTHON_BIN_DIR:$PATH
-        ;;
-    3)
-        PYTHON_HOME=$PYTHON3_HOME
-        PYTHON_BIN_DIR=$PYTHON3_BIN_DIR
-        PYTHONDIR=$PYTHON3_BIN_DIR
-        VENV_BINDIR="bin"
-        PYTHON_SCRIPTDIR=$PYTHON_BIN_DIR/${VENV_BINDIR}
-        ;;
-    2WIN)
-        PYTHON_HOME=$PYTHON2_HOME_WIN
-        PYTHON_BIN_DIR=$PYTHON2_BIN_DIR_WIN
-        PYTHONDIR=$PYTHON2_BIN_DIR_WIN
-        PYTHON_SCRIPTDIR=$PYTHON_BIN_DIR/${VENV_BINDIR}
-        export PATH=$PYTHON_HOME/scripts:$PATH
-        export PATH=$PYTHON_SCRIPTDIR:$PATH
-        export PATH=$PYTHON_BIN_DIR:$PATH
-        VENV_BINDIR="Scripts"
-        ;;
-    2)
-        PYTHON_HOME=$PYTHON2_HOME
-        PYTHON_BIN_DIR=$PYTHON2_BIN_DIR
-        PYTHONDIR=$PYTHON2_BIN_DIR
-        VENV_BINDIR="bin"
-        PYTHON_SCRIPTDIR=$PYTHON_BIN_DIR/${VENV_BINDIR}
-        ;;
-    *)
-        platform="UNKNOWN:python_version=${python_version}"
-        ;;
-    esac
-
-    #	echo "PYTHON_HOME=[${PYTHON_HOME}]"
-
-    #	echo "PATH=$PATH"
-
-    export PYTHON=$PYTHON_BIN_DIR/python
-    alias .venv=". ./venv/${VENV_BINDIR}/activate"
-
-}
-
 unalias get_certs 1>/dev/null 2>&1 || true
 unset -f get_certs || true
 function get_certs() {

@@ -4,6 +4,8 @@ import logging
 import sys
 import xml.etree.ElementTree as ET
 
+logger = logging.getLogger(__name__)
+
 # Paolo Frigo, https://www.scriptinglibrary.com
 
 parser = argparse.ArgumentParser(
@@ -23,5 +25,5 @@ try:
         print(child[0].text)
 
 except Exception:
-    logging.exception('Failed to process %s', args.sitemap)
+    logger.exception('Failed to process %s', args.sitemap)
     sys.exit(1)

@@ -126,7 +126,7 @@ How to run ssh proxy to access private server:
 
 	Local Port Forwarding: Make Remote Resources Accessible on Your Local System
 
-	Local port forwarding allows you to access local network resources that aren’t exposed to the Internet.
+	Local port forwarding allows you to access local network resources that aren't exposed to the Internet.
 	For example, let's say you want to access a database server at your office from your home.
 
 	To use local forwarding, connect to the SSH server normally, but also supply the -L argument. The syntax is:
